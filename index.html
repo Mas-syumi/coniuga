@@ -1,0 +1,452 @@
+<title>Coniuga</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one narrow study column — settings strip, drill card, then the conjugation row as a reference. */
+:root{
+  --bg:#F3F5F2; --surface:#FFFFFF; --ink:#1D2633; --muted:#5E6873; --line:#D9DED8;
+  --accent:#1F6B57; --accent-soft:#E1EFE9; --ok:#1F7A4A; --ok-soft:#E3F3E9;
+  --bad:#B4362C; --bad-soft:#F8E4E1; --warn:#9A6A00; --warn-soft:#F6EED7;
+  --f-display:"Fraunces", Georgia, "Times New Roman", serif;
+  --f-body:"Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#12171D; --surface:#1A2129; --ink:#E6EAEE; --muted:#9AA4AE; --line:#2C3540;
+  --accent:#5CC0A0; --accent-soft:#183129; --ok:#5CCB8C; --ok-soft:#16301F;
+  --bad:#F08A7E; --bad-soft:#3A1E1B; --warn:#E3B54A; --warn-soft:#33290F; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#12171D; --surface:#1A2129; --ink:#E6EAEE; --muted:#9AA4AE; --line:#2C3540;
+  --accent:#5CC0A0; --accent-soft:#183129; --ok:#5CCB8C; --ok-soft:#16301F;
+  --bad:#F08A7E; --bad-soft:#3A1E1B; --warn:#E3B54A; --warn-soft:#33290F; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:720px;margin:0 auto;padding-block:28px 56px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--f-display);font-weight:700;font-size:2rem;margin:0;letter-spacing:-.01em}
+h1 small{font-family:var(--f-body);font-size:.8rem;font-weight:500;color:var(--muted);margin-left:8px;letter-spacing:0}
+.tabs{display:flex;gap:4px;background:var(--line);padding:3px;border-radius:999px}
+.tabs button{border:0;background:transparent;color:var(--muted);font:500 .85rem var(--f-body);padding:6px 16px;border-radius:999px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.settings{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.label{font-size:.72rem;font-weight:700;color:var(--muted);letter-spacing:.06em;width:4.5rem;flex:none}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--muted);font:500 .8rem var(--f-body);padding:4px 11px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.chip i{font-style:normal;font-family:var(--f-mono);font-size:.75rem}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.score{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.tense{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 10px;border-radius:6px}
+.verb{font-family:var(--f-display);font-size:2.6rem;font-weight:500;line-height:1.1;margin:0}
+.ja{color:var(--muted);font-size:.9rem}
+.irr{font-size:.7rem;font-weight:700;color:var(--warn);background:var(--warn-soft);padding:1px 7px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.prompt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pron{font-family:var(--f-display);font-size:1.4rem;min-width:4.5rem}
+#answer{flex:1 1 220px;min-width:0;font:500 1.25rem var(--f-mono);padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#answer.ok{border-color:var(--ok)} #answer.bad{border-color:var(--bad)}
+.accents{display:flex;gap:4px;flex-wrap:wrap}
+.accents button{font:500 1rem var(--f-mono);width:36px;height:34px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;cursor:pointer}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:700 .9rem var(--f-body);padding:9px 18px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--surface);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.choice{display:flex;align-items:center;gap:10px;text-align:left;font:500 1.05rem var(--f-mono);padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.choice kbd{font:600 .7rem var(--f-mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;flex:none}
+.choice:hover:not(:disabled){border-color:var(--accent)}
+.choice:disabled{cursor:default}
+.choice.right{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.choice.wrong{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+@media (max-width:420px){.choices{grid-template-columns:1fr}}
+.feedback{border-radius:10px;padding:12px 14px;font-size:.92rem}
+.feedback.ok{background:var(--ok-soft);color:var(--ok)}
+.feedback.bad{background:var(--bad-soft);color:var(--bad)}
+.feedback.near{background:var(--warn-soft);color:var(--warn)}
+.feedback b{font-family:var(--f-mono)}
+.note{color:var(--muted);font-size:.82rem;margin-top:4px}
+
+table.conj{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.conj td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.conj td:first-child{color:var(--muted);width:5.5rem;font-size:.85rem}
+table.conj td:last-child{font-family:var(--f-mono)}
+table.conj tr.cur td{background:var(--accent-soft)}
+.end{color:var(--accent);font-weight:600}
+.sectionTitle{font-size:.72rem;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+
+.weak{display:flex;flex-direction:column;gap:8px}
+.weak ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.weak li{font-size:.8rem;background:var(--bad-soft);color:var(--bad);padding:3px 10px;border-radius:999px}
+.weak .empty{color:var(--muted);font-size:.85rem}
+.linkbtn{border:0;background:none;color:var(--muted);font:.78rem var(--f-body);text-decoration:underline;cursor:pointer;padding:0;align-self:flex-start}
+
+.ref select{font:500 1rem var(--f-body);padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid .blk{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+@media (max-width:560px){.grid{grid-template-columns:1fr}.verb{font-size:2.1rem}.card{padding:18px}}
+@media (prefers-reduced-motion:no-preference){.feedback{animation:pop .18s ease-out}@keyframes pop{from{transform:translateY(3px);opacity:.6}}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Coniuga<small>イタリア語 動詞活用ドリル</small></h1>
+    <div class="tabs" role="tablist">
+      <button id="tab-drill" role="tab" aria-selected="true">練習</button>
+      <button id="tab-ref" role="tab" aria-selected="false">活用表</button>
+    </div>
+  </header>
+
+  <section id="view-drill" style="display:flex;flex-direction:column;gap:20px">
+    <div class="settings">
+      <div class="row"><span class="label">時制</span><div class="row" id="tenseChips"></div></div>
+      <div class="row"><span class="label">動詞</span><div class="row" id="groupChips"></div></div>
+      <div class="row"><span class="label">回答</span><div class="row" id="answerChips"></div></div>
+      <div class="row"><span class="label">出題</span><div class="row" id="modeChips"></div></div>
+    </div>
+
+    <div class="card" id="card">
+      <div class="meta"><span class="tense" id="qTense"></span><span class="score" id="score"></span></div>
+      <div>
+        <p class="verb" id="qVerb"></p>
+        <div class="ja" id="qJa"></div>
+      </div>
+      <form class="prompt" id="form" autocomplete="off">
+        <span class="pron" id="qPron"></span>
+        <input id="answer" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="活用形を入力" aria-label="活用形">
+      </form>
+      <div class="choices" id="choices"></div>
+      <div class="accents" id="accents"></div>
+      <div class="actions">
+        <button class="btn" id="checkBtn" type="button">答え合わせ</button>
+        <button class="btn ghost" id="skipBtn" type="button">答えを見る</button>
+        <button class="btn ghost" id="tableBtn" type="button">活用表</button>
+      </div>
+      <div id="fb" hidden></div>
+      <div id="rowRef" hidden>
+        <p class="sectionTitle" id="rowTitle"></p>
+        <table class="conj" id="rowTable"></table>
+      </div>
+    </div>
+
+    <div class="weak">
+      <p class="sectionTitle">間違えた組み合わせ</p>
+      <ul id="weakList"></ul>
+      <button class="linkbtn" id="resetWeak" type="button">記録をリセット</button>
+      <div class="note">「e'」「o'」のようにアポストロフィで打つと è・ò として扱います。主語（io, tu…）は付けても付けなくても構いません。</div>
+    </div>
+  </section>
+
+  <section id="view-ref" class="ref" hidden style="flex-direction:column;gap:16px">
+    <div class="row" style="justify-content:space-between">
+      <select id="verbSel" aria-label="動詞を選ぶ"></select>
+      <button class="btn ghost" id="backBtn" type="button" hidden>練習に戻る</button>
+    </div>
+    <div class="grid" id="refGrid"></div>
+  </section>
+</div>
+
+<script>
+const PERSONS=["io","tu","lui/lei","noi","voi","loro"];
+const TENSES=[
+  {id:"pres",it:"presente",ja:"現在"},
+  {id:"pp",it:"passato prossimo",ja:"近過去"},
+  {id:"imp",it:"imperfetto",ja:"半過去"},
+  {id:"fut",it:"futuro semplice",ja:"未来"},
+  {id:"cond",it:"condizionale presente",ja:"条件法現在"},
+  {id:"cong",it:"congiuntivo presente",ja:"接続法現在"},
+];
+const END={
+  are:{pres:["o","i","a","iamo","ate","ano"],cong:["i","i","i","iamo","iate","ino"]},
+  ere:{pres:["o","i","e","iamo","ete","ono"],cong:["a","a","a","iamo","iate","ano"]},
+  ire:{pres:["o","i","e","iamo","ite","ono"],cong:["a","a","a","iamo","iate","ano"]},
+  isc:{pres:["isco","isci","isce","iamo","ite","iscono"],cong:["isca","isca","isca","iamo","iate","iscano"]},
+};
+const AUX={avere:["ho","hai","ha","abbiamo","avete","hanno"],essere:["sono","sei","è","siamo","siete","sono"]};
+
+// -are の綴り調整: cerc+i→cerchi / mangi+erò→mangerò / studi+i→studi
+function join(stem,end,cls){
+  if(cls!=="are") return stem+end;
+  if(/[cg]$/.test(stem)&&/^[ei]/.test(end)) return stem+"h"+end;
+  if(/[cg]i$/.test(stem)&&/^e/.test(end)) return stem.slice(0,-1)+end;
+  if(/i$/.test(stem)&&/^i/.test(end)) return stem+end.slice(1);
+  return stem+end;
+}
+
+const VERBS=[
+  // 規則 -are
+  {inf:"parlare",ja:"話す",cls:"are"},
+  {inf:"abitare",ja:"住む",cls:"are"},
+  {inf:"lavorare",ja:"働く",cls:"are"},
+  {inf:"comprare",ja:"買う",cls:"are"},
+  {inf:"mangiare",ja:"食べる",cls:"are",note:"-giare：e の前で i が落ちる（mangerò）"},
+  {inf:"cercare",ja:"探す",cls:"are",note:"-care：e・i の前に h が入る（cerchi）"},
+  {inf:"pagare",ja:"払う",cls:"are",note:"-gare：e・i の前に h が入る（paghi）"},
+  {inf:"studiare",ja:"勉強する",cls:"are",note:"-iare：i が重ならない（tu studi）"},
+  {inf:"arrivare",ja:"着く",cls:"are",aux:"essere"},
+  {inf:"tornare",ja:"戻る",cls:"are",aux:"essere"},
+  // 規則 -ere
+  {inf:"credere",ja:"信じる・思う",cls:"ere"},
+  {inf:"vendere",ja:"売る",cls:"ere"},
+  {inf:"prendere",ja:"取る",cls:"ere",pp:"preso",note:"過去分詞が不規則（preso）"},
+  {inf:"leggere",ja:"読む",cls:"ere",pp:"letto",note:"過去分詞が不規則（letto）"},
+  {inf:"scrivere",ja:"書く",cls:"ere",pp:"scritto",note:"過去分詞が不規則（scritto）"},
+  {inf:"chiudere",ja:"閉める",cls:"ere",pp:"chiuso",note:"過去分詞が不規則（chiuso）"},
+  // 規則 -ire
+  {inf:"dormire",ja:"眠る",cls:"ire"},
+  {inf:"sentire",ja:"感じる・聞く",cls:"ire"},
+  {inf:"partire",ja:"出発する",cls:"ire",aux:"essere"},
+  {inf:"aprire",ja:"開ける",cls:"ire",pp:"aperto",note:"過去分詞が不規則（aperto）"},
+  {inf:"finire",ja:"終える",cls:"isc",note:"-isc- 型（finisco）"},
+  {inf:"capire",ja:"理解する",cls:"isc",note:"-isc- 型（capisco）"},
+  {inf:"preferire",ja:"〜の方を好む",cls:"isc",note:"-isc- 型（preferisco）"},
+  // 不規則
+  {inf:"essere",ja:"〜である・いる",cls:"ere",irr:1,aux:"essere",pp:"stato",
+    pres:["sono","sei","è","siamo","siete","sono"],imperf:["ero","eri","era","eravamo","eravate","erano"],
+    fut:"sar",cong:["sia","sia","sia","siamo","siate","siano"]},
+  {inf:"avere",ja:"持つ",cls:"ere",irr:1,
+    pres:["ho","hai","ha","abbiamo","avete","hanno"],fut:"avr",cong:["abbia","abbia","abbia","abbiamo","abbiate","abbiano"]},
+  {inf:"andare",ja:"行く",cls:"are",irr:1,aux:"essere",
+    pres:["vado","vai","va","andiamo","andate","vanno"],fut:"andr",cong:["vada","vada","vada","andiamo","andiate","vadano"]},
+  {inf:"fare",ja:"する・作る",cls:"are",irr:1,pp:"fatto",imp:"face",
+    pres:["faccio","fai","fa","facciamo","fate","fanno"],fut:"far",cong:["faccia","faccia","faccia","facciamo","facciate","facciano"]},
+  {inf:"dire",ja:"言う",cls:"ire",irr:1,pp:"detto",imp:"dice",
+    pres:["dico","dici","dice","diciamo","dite","dicono"],fut:"dir",cong:["dica","dica","dica","diciamo","diciate","dicano"]},
+  {inf:"stare",ja:"いる・〜の状態だ",cls:"are",irr:1,aux:"essere",
+    pres:["sto","stai","sta","stiamo","state","stanno"],fut:"star",cong:["stia","stia","stia","stiamo","stiate","stiano"]},
+  {inf:"dare",ja:"与える",cls:"are",irr:1,
+    pres:["do","dai","dà","diamo","date","danno"],fut:"dar",cong:["dia","dia","dia","diamo","diate","diano"]},
+  {inf:"venire",ja:"来る",cls:"ire",irr:1,aux:"essere",pp:"venuto",
+    pres:["vengo","vieni","viene","veniamo","venite","vengono"],fut:"verr",cong:["venga","venga","venga","veniamo","veniate","vengano"]},
+  {inf:"uscire",ja:"出る",cls:"ire",irr:1,aux:"essere",
+    pres:["esco","esci","esce","usciamo","uscite","escono"],cong:["esca","esca","esca","usciamo","usciate","escano"]},
+  {inf:"potere",ja:"〜できる",cls:"ere",irr:1,
+    pres:["posso","puoi","può","possiamo","potete","possono"],fut:"potr",cong:["possa","possa","possa","possiamo","possiate","possano"]},
+  {inf:"volere",ja:"〜したい",cls:"ere",irr:1,
+    pres:["voglio","vuoi","vuole","vogliamo","volete","vogliono"],fut:"vorr",cong:["voglia","voglia","voglia","vogliamo","vogliate","vogliano"]},
+  {inf:"dovere",ja:"〜しなければならない",cls:"ere",irr:1,
+    pres:["devo","devi","deve","dobbiamo","dovete","devono"],fut:"dovr",cong:["debba","debba","debba","dobbiamo","dobbiate","debbano"]},
+  {inf:"sapere",ja:"知っている",cls:"ere",irr:1,
+    pres:["so","sai","sa","sappiamo","sapete","sanno"],fut:"sapr",cong:["sappia","sappia","sappia","sappiamo","sappiate","sappiano"]},
+  {inf:"vedere",ja:"見る",cls:"ere",irr:1,pp:"visto",ppAlt:["veduto"],fut:"vedr"},
+  {inf:"bere",ja:"飲む",cls:"ere",irr:1,pp:"bevuto",imp:"beve",
+    pres:["bevo","bevi","beve","beviamo","bevete","bevono"],fut:"berr",cong:["beva","beva","beva","beviamo","beviate","bevano"]},
+  {inf:"rimanere",ja:"留まる",cls:"ere",irr:1,aux:"essere",pp:"rimasto",
+    pres:["rimango","rimani","rimane","rimaniamo","rimanete","rimangono"],fut:"rimarr",cong:["rimanga","rimanga","rimanga","rimaniamo","rimaniate","rimangano"]},
+];
+
+function conjugate(v){
+  const cls=v.cls, stem=v.inf.slice(0,-3), E=END[cls];
+  const simple=a=>a.map(f=>({show:f,accept:[f]}));
+  const pres=v.pres||E.pres.map(e=>join(stem,e,cls));
+  const cong=v.cong||E.cong.map(e=>join(stem,e,cls));
+  const impBase=v.imp||v.inf.slice(0,-2);
+  const imperf=v.imperf||["vo","vi","va","vamo","vate","vano"].map(e=>impBase+e);
+  const fs=v.fut||(cls==="are"?join(stem,"er","are"):cls==="ere"?stem+"er":stem+"ir");
+  const fut=["ò","ai","à","emo","ete","anno"].map(e=>fs+e);
+  const cond=["ei","esti","ebbe","emmo","este","ebbero"].map(e=>fs+e);
+  const pp=v.pp||(cls==="are"?stem+"ato":cls==="ere"?stem+"uto":stem+"ito");
+  const pps=[pp,...(v.ppAlt||[])];
+  const aux=v.aux||"avere";
+  const past=AUX[aux].map((a,i)=>{
+    if(aux==="avere") return {show:a+" "+pps.join(" / "),accept:pps.map(p=>a+" "+p)};
+    const b=pp.slice(0,-1), pl=i>=3;
+    return {show:a+" "+b+(pl?"i/e":"o/a"),accept:(pl?["i","e"]:["o","a"]).map(x=>a+" "+b+x)};
+  });
+  return {pres:simple(pres),pp:past,imp:simple(imperf),fut:simple(fut),cond:simple(cond),cong:simple(cong),aux,ppForm:pp};
+}
+VERBS.forEach(v=>{v.c=conjugate(v); v.group=v.irr?"irr":(v.cls==="isc"?"ire":v.cls)});
+
+// ---- 保存（このブラウザだけ） ----
+const store={get(k,d){try{const s=localStorage.getItem(k);return s?JSON.parse(s):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const settings=Object.assign({tenses:["pres","pp"],groups:["are","ere","ire","irr"],weakFirst:true,answer:"choice"},store.get("coniuga.settings",{}));
+let misses=store.get("coniuga.misses",{});
+let score={ok:0,total:0,streak:0};
+
+// ---- 設定チップ ----
+function chipRow(el,items,isOn,toggle){
+  el.innerHTML="";
+  items.forEach(it=>{
+    const b=document.createElement("button");b.type="button";b.className="chip";
+    b.innerHTML=it.html;b.setAttribute("aria-pressed",isOn(it.id));
+    b.onclick=()=>{toggle(it.id);b.setAttribute("aria-pressed",isOn(it.id));store.set("coniuga.settings",settings);next()};
+    el.appendChild(b);
+  });
+}
+function toggleIn(arr,id){const i=arr.indexOf(id); if(i>=0){if(arr.length>1)arr.splice(i,1)} else arr.push(id)}
+chipRow(document.getElementById("tenseChips"),TENSES.map(t=>({id:t.id,html:t.ja+" <i>"+t.it+"</i>"})),id=>settings.tenses.includes(id),id=>toggleIn(settings.tenses,id));
+chipRow(document.getElementById("groupChips"),[{id:"are",html:"規則 <i>-are</i>"},{id:"ere",html:"規則 <i>-ere</i>"},{id:"ire",html:"規則 <i>-ire</i>"},{id:"irr",html:"不規則"}],id=>settings.groups.includes(id),id=>toggleIn(settings.groups,id));
+chipRow(document.getElementById("answerChips"),[{id:"choice",html:"4択"},{id:"type",html:"入力"}],id=>settings.answer===id,id=>{settings.answer=id;document.querySelectorAll("#answerChips .chip").forEach((b,i)=>b.setAttribute("aria-pressed",["choice","type"][i]===id))});
+chipRow(document.getElementById("modeChips"),[{id:"weak",html:"間違えた問題を多めに"}],()=>settings.weakFirst,()=>{settings.weakFirst=!settings.weakFirst});
+
+// ---- 出題 ----
+const $=id=>document.getElementById(id);
+let q=null, answered=false, last="";
+function key(v,t){return v.inf+"|"+t}
+function pick(){
+  const pool=[];
+  VERBS.filter(v=>settings.groups.includes(v.group)).forEach(v=>settings.tenses.forEach(t=>{
+    const w=1+(settings.weakFirst?3*(misses[key(v,t)]||0):0);
+    pool.push({v,t,w});
+  }));
+  let r;
+  for(let tries=0;tries<5;tries++){
+    let total=pool.reduce((s,p)=>s+p.w,0), x=Math.random()*total;
+    r=pool.find(p=>(x-=p.w)<0)||pool[0];
+    const p=Math.floor(Math.random()*6);
+    r={...r,p};
+    if(r.v.inf+r.t+r.p!==last) break;
+  }
+  last=r.v.inf+r.t+r.p; return r;
+}
+function next(){
+  q=pick(); answered=false;
+  const t=TENSES.find(x=>x.id===q.t);
+  $("qTense").textContent=t.ja+" · "+t.it;
+  $("qVerb").innerHTML=q.v.inf+(q.v.irr?'<span class="irr">不規則</span>':"");
+  $("qJa").textContent=q.v.ja;
+  $("tableBtn").textContent=q.v.inf+" の活用表";
+  $("qPron").textContent=(q.t==="cong"?"che ":"")+PERSONS[q.p];
+  const choice=settings.answer==="choice";
+  $("answer").hidden=!choice?false:true; $("accents").hidden=choice; $("choices").hidden=!choice;
+  $("checkBtn").hidden=choice;
+  const a=$("answer"); a.value=""; a.className="";
+  if(choice) buildChoices(); else a.focus({preventScroll:true});
+  $("fb").hidden=true; $("rowRef").hidden=true;
+  $("checkBtn").textContent="答え合わせ"; $("skipBtn").hidden=false;
+  renderScore();
+}
+// 紛らわしい選択肢: 同じ時制の別人称 / 同じ人称の別時制 / アクセント抜け / 助動詞違い
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function buildChoices(){
+  const v=q.v,c=v.c,cell=c[q.t][q.p],right=cell.show;
+  const bad=new Set([right,...cell.accept]);
+  const ok=s=>s&&!bad.has(s);
+  const tricky=[];
+  if(plain(right)!==right) tricky.push(plain(right));
+  if(q.t==="pp"){
+    if(c.aux==="avere"){const b=c.ppForm.slice(0,-1);tricky.push(AUX.essere[q.p]+" "+b+(q.p>=3?"i/e":"o/a"))}
+    else tricky.push(AUX.avere[q.p]+" "+c.ppForm);
+  }
+  const samePerson=TENSES.filter(t=>t.id!==q.t).map(t=>c[t.id][q.p].show);
+  const sameTense=c[q.t].map(x=>x.show).filter((s,i)=>i!==q.p);
+  const groups=[shuffle(tricky),shuffle(sameTense),shuffle(samePerson)];
+  const out=[];
+  for(let round=0;out.length<3&&round<6;round++) for(const g of groups){
+    const s=g.find(x=>ok(x)&&!out.includes(x)); if(s&&out.length<3) out.push(s);
+  }
+  const opts=shuffle([right,...out]);
+  q.right=right;
+  $("choices").innerHTML=opts.map((s,i)=>`<button type="button" class="choice" data-v="${s}"><kbd>${i+1}</kbd><span>${s}</span></button>`).join("");
+  $("choices").querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(b));
+}
+function choose(b){
+  if(answered) return;
+  const btns=[...$("choices").querySelectorAll(".choice")];
+  btns.forEach(x=>{x.disabled=true;if(x.dataset.v===q.right)x.classList.add("right")});
+  const hit=b&&b.dataset.v===q.right;
+  if(b&&!hit) b.classList.add("wrong");
+  check(!b, hit);
+}
+document.addEventListener("keydown",e=>{
+  if(settings.answer!=="choice"||$("view-drill").hidden||e.target.tagName==="SELECT") return;
+  if(!answered&&/^[1-4]$/.test(e.key)){const b=$("choices").children[+e.key-1]; if(b){e.preventDefault();choose(b)}}
+  else if(answered&&(e.key==="Enter"||e.key===" ")&&e.target.tagName!=="BUTTON"){e.preventDefault();next()}
+});
+function norm(s){
+  return s.toLowerCase().replace(/[’`]/g,"'").trim()
+    .replace(/([aeiou])'(?=\s|$)/g,(m,c)=>({a:"à",e:"è",i:"ì",o:"ò",u:"ù"})[c])
+    .replace(/\s+/g," ")
+    .replace(/^(che )?(io|tu|lui\/lei|lui|lei|noi|voi|loro) /,"");
+}
+const plain=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"");
+function check(skip,chosenRight){
+  if(answered){next();return}
+  const cell=q.v.c[q.t][q.p], given=norm($("answer").value);
+  let res="bad";
+  if(chosenRight!==undefined){ if(chosenRight) res="ok"; }
+  else if(!skip){
+    if(cell.accept.includes(given)) res="ok";
+    else if(given&&cell.accept.some(a=>plain(a)===plain(given))) res="near";
+  }
+  answered=true; score.total++;
+  const k=key(q.v,q.t);
+  if(res==="ok"){score.ok++;score.streak++; if(misses[k]){misses[k]--; if(!misses[k])delete misses[k]}}
+  else {score.streak=0; misses[k]=(misses[k]||0)+1}
+  store.set("coniuga.misses",misses);
+  $("answer").className=res==="ok"?"ok":"bad";
+  const fb=$("fb"); fb.hidden=false; fb.className="feedback "+res;
+  const msg={ok:"正解",near:"惜しい：アクセント記号が違います",bad:skip?"答え":"不正解"}[res];
+  let html=msg+"　<b>"+cell.show+"</b>";
+  const notes=[];
+  if(q.t==="pp") notes.push("助動詞は "+q.v.c.aux+(q.v.c.aux==="essere"?"。過去分詞は主語の性・数に一致します":""));
+  if(q.v.note) notes.push(q.v.note);
+  if(notes.length) html+='<div class="note">'+notes.join("／")+"</div>";
+  fb.innerHTML=html;
+  const t=TENSES.find(x=>x.id===q.t);
+  $("rowTitle").textContent=q.v.inf+" — "+t.it;
+  $("rowTable").innerHTML=rowHtml(q.v,q.t,q.p);
+  $("rowRef").hidden=false;
+  $("checkBtn").textContent="次へ"; $("checkBtn").hidden=false; $("skipBtn").hidden=true;
+  if(settings.answer==="choice") $("checkBtn").focus({preventScroll:true});
+  renderScore(); renderWeak();
+}
+// 不定詞の語幹と共通しない部分（語尾）を色付け
+function mark(form,inf){
+  const words=form.split(" "), w=words.pop(), stem=inf.slice(0,-3);
+  let i=0; while(i<w.length&&i<stem.length&&w[i]===stem[i]) i++;
+  if(i===0) return form;
+  return (words.length?words.join(" ")+" ":"")+w.slice(0,i)+'<span class="end">'+w.slice(i)+"</span>";
+}
+function rowHtml(v,t,cur){
+  return v.c[t].map((c,i)=>`<tr class="${i===cur?"cur":""}"><td>${(t==="cong"?"che ":"")+PERSONS[i]}</td><td>${mark(c.show,v.inf)}</td></tr>`).join("");
+}
+function renderScore(){
+  const pct=score.total?Math.round(score.ok/score.total*100):0;
+  $("score").textContent=`${score.ok}/${score.total}  ${pct}%  連続 ${score.streak}`;
+}
+function renderWeak(){
+  const items=Object.entries(misses).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  $("weakList").innerHTML=items.length?items.map(([k,n])=>{const [inf,t]=k.split("|");return `<li>${inf} · ${TENSES.find(x=>x.id===t).ja} ×${n}</li>`}).join(""):'<li class="empty" style="background:none;padding:0">まだありません</li>';
+}
+$("form").addEventListener("submit",e=>{e.preventDefault();check(false)});
+$("checkBtn").onclick=()=>check(false);
+$("skipBtn").onclick=()=>settings.answer==="choice"?choose(null):check(true);
+$("resetWeak").onclick=()=>{misses={};store.set("coniuga.misses",misses);renderWeak()};
+["à","è","é","ì","ò","ù"].forEach(ch=>{
+  const b=document.createElement("button");b.type="button";b.textContent=ch;b.setAttribute("aria-label",ch+" を入力");
+  b.onmousedown=e=>e.preventDefault();
+  b.onclick=()=>{const a=$("answer"),s=a.selectionStart??a.value.length,e=a.selectionEnd??s;a.value=a.value.slice(0,s)+ch+a.value.slice(e);a.focus();a.setSelectionRange(s+1,s+1)};
+  $("accents").appendChild(b);
+});
+
+// ---- 活用表 ----
+const sel=$("verbSel");
+[["規則 -are","are"],["規則 -ere","ere"],["規則 -ire","ire"],["不規則","irr"]].forEach(([lab,g])=>{
+  const og=document.createElement("optgroup");og.label=lab;
+  VERBS.filter(v=>v.group===g).forEach(v=>{const o=document.createElement("option");o.value=v.inf;o.textContent=v.inf+"（"+v.ja+"）";og.appendChild(o)});
+  sel.appendChild(og);
+});
+function renderRef(){
+  const v=VERBS.find(x=>x.inf===sel.value);
+  $("refGrid").innerHTML=TENSES.map(t=>`<div class="blk"><p class="sectionTitle">${t.ja} · ${t.it}</p><table class="conj">${rowHtml(v,t.id,-1)}</table></div>`).join("")
+    +(v.note?`<div class="blk note">${v.note}</div>`:"");
+}
+sel.onchange=renderRef;
+function showTab(ref){
+  $("tab-drill").setAttribute("aria-selected",!ref);$("tab-ref").setAttribute("aria-selected",ref);
+  $("view-drill").hidden=ref;$("view-ref").hidden=!ref;
+  if(ref){$("view-ref").style.display="flex";renderRef()} else {$("view-ref").style.display="";}
+}
+$("tableBtn").onclick=()=>{sel.value=q.v.inf;$("backBtn").hidden=false;showTab(true);window.scrollTo(0,0)};
+$("backBtn").onclick=()=>{$("backBtn").hidden=true;showTab(false);window.scrollTo(0,0)};
+$("tab-drill").onclick=()=>{$("backBtn").hidden=true;showTab(false)};
+$("tab-ref").onclick=()=>showTab(true);
+
+renderWeak(); next();
+</script>

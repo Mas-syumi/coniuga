@@ -1,0 +1,16 @@
+{
+  "name": "Coniuga イタリア語 動詞活用ドリル",
+  "short_name": "Coniuga",
+  "description": "イタリア語の動詞活用を4択や入力で練習し、活用表で確認できるドリル。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F5F2",
+  "theme_color": "#1F6B57",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
