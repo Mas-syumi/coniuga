@@ -5,32 +5,41 @@
 <style>
 /* Layout: one narrow study column — settings strip, drill card, then the conjugation row as a reference. */
 :root{
-  --bg:#F3F5F2; --surface:#FFFFFF; --ink:#1D2633; --muted:#5E6873; --line:#D9DED8;
-  --accent:#1F6B57; --accent-soft:#E1EFE9; --ok:#1F7A4A; --ok-soft:#E3F3E9;
-  --bad:#B4362C; --bad-soft:#F8E4E1; --warn:#9A6A00; --warn-soft:#F6EED7;
+  /* 白地に、イタリア国旗の緑（操作・正解）と赤（不規則・不正解・アクセント） */
+  --bg:#FFFFFF; --surface:#FFFFFF; --ink:#1B1F1C; --muted:#5F6661; --line:#E2E5E1;
+  --accent:#007A3D; --accent-soft:#E7F4EC; --on-accent:#FFFFFF;
+  --red:#C8202F; --red-soft:#FCEAEB;
+  --ok:#007A3D; --ok-soft:#E7F4EC; --bad:#C8202F; --bad-soft:#FCEAEB; --warn:#946200; --warn-soft:#F8F0DA;
+  --flag-white:#FFFFFF;
   --f-display:"Fraunces", Georgia, "Times New Roman", serif;
   --f-body:"Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", sans-serif;
   --f-mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#12171D; --surface:#1A2129; --ink:#E6EAEE; --muted:#9AA4AE; --line:#2C3540;
-  --accent:#5CC0A0; --accent-soft:#183129; --ok:#5CCB8C; --ok-soft:#16301F;
-  --bad:#F08A7E; --bad-soft:#3A1E1B; --warn:#E3B54A; --warn-soft:#33290F; color-scheme:dark }}
+  --bg:#111412; --surface:#191D1A; --ink:#EEF1EE; --muted:#9BA39D; --line:#2B312C;
+  --accent:#3FBF7F; --accent-soft:#15301F; --on-accent:#0D1A12;
+  --red:#F0636B; --red-soft:#3A1A1D;
+  --ok:#3FBF7F; --ok-soft:#15301F; --bad:#F0636B; --bad-soft:#3A1A1D; --warn:#E3B54A; --warn-soft:#33290F;
+  --flag-white:#EEF1EE; color-scheme:dark }}
 :root[data-theme="dark"]{
-  --bg:#12171D; --surface:#1A2129; --ink:#E6EAEE; --muted:#9AA4AE; --line:#2C3540;
-  --accent:#5CC0A0; --accent-soft:#183129; --ok:#5CCB8C; --ok-soft:#16301F;
-  --bad:#F08A7E; --bad-soft:#3A1E1B; --warn:#E3B54A; --warn-soft:#33290F; color-scheme:dark }
+  --bg:#111412; --surface:#191D1A; --ink:#EEF1EE; --muted:#9BA39D; --line:#2B312C;
+  --accent:#3FBF7F; --accent-soft:#15301F; --on-accent:#0D1A12;
+  --red:#F0636B; --red-soft:#3A1A1D;
+  --ok:#3FBF7F; --ok-soft:#15301F; --bad:#F0636B; --bad-soft:#3A1A1D; --warn:#E3B54A; --warn-soft:#33290F;
+  --flag-white:#EEF1EE; color-scheme:dark }
 
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:720px;margin:0 auto;padding-block:28px 56px;display:flex;flex-direction:column;gap:20px}
 header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{font-family:var(--f-display);font-weight:700;font-size:2rem;margin:0;letter-spacing:-.01em}
+h1{font-family:var(--f-display);font-weight:700;font-size:2rem;margin:0;letter-spacing:-.01em;position:relative;padding-bottom:8px}
+h1::after{content:"";position:absolute;left:0;bottom:0;width:72px;height:5px;border-radius:3px;border:1px solid var(--line);
+  background:linear-gradient(90deg,var(--accent) 0 33.4%,var(--flag-white) 33.4% 66.6%,var(--red) 66.6%)}
 h1 small{font-family:var(--f-body);font-size:.8rem;font-weight:500;color:var(--muted);margin-left:8px;letter-spacing:0}
 .tabs{display:flex;gap:4px;background:var(--line);padding:3px;border-radius:999px}
 .tabs button{border:0;background:transparent;color:var(--muted);font:500 .85rem var(--f-body);padding:6px 16px;border-radius:999px;cursor:pointer}
-.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--accent);font-weight:700}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .settings{display:flex;flex-direction:column;gap:10px}
@@ -46,7 +55,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .tense{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 10px;border-radius:6px}
 .verb{font-family:var(--f-display);font-size:2.6rem;font-weight:500;line-height:1.1;margin:0}
 .ja{color:var(--muted);font-size:.9rem}
-.irr{font-size:.7rem;font-weight:700;color:var(--warn);background:var(--warn-soft);padding:1px 7px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.irr{font-size:.7rem;font-weight:700;color:var(--red);background:var(--red-soft);padding:1px 7px;border-radius:4px;margin-left:6px;vertical-align:middle}
 .prompt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pron{font-family:var(--f-display);font-size:1.4rem;min-width:4.5rem}
 #answer{flex:1 1 220px;min-width:0;font:500 1.25rem var(--f-mono);padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
@@ -54,7 +63,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .accents{display:flex;gap:4px;flex-wrap:wrap}
 .accents button{font:500 1rem var(--f-mono);width:36px;height:34px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;cursor:pointer}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
-.btn{font:700 .9rem var(--f-body);padding:9px 18px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--surface);cursor:pointer}
+.btn{font:700 .9rem var(--f-body);padding:9px 18px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--accent)}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .choice{display:flex;align-items:center;gap:10px;text-align:left;font:500 1.05rem var(--f-mono);padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}
@@ -101,6 +110,15 @@ table.conj tr.cur td{background:var(--accent-soft)}
 table.miss td{font-size:.88rem}
 table.miss td:first-child{width:auto;color:var(--ink);font-size:.88rem}
 table.miss .tn{color:var(--muted);font-size:.78rem}
+.segs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--accent);border-radius:10px;overflow:hidden;width:100%;max-width:480px}
+.segs button{border:0;border-left:1px solid var(--accent);background:var(--surface);color:var(--accent);font:700 .92rem var(--f-body);padding:9px 4px;cursor:pointer;min-width:0}
+.segs button:first-child{border-left:0}
+.segs button i{font-style:normal;font-family:var(--f-mono);font-weight:600}
+.segs button[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
+.segs button.irrTab[aria-selected="true"]{background:var(--red);color:var(--on-accent)}
+.segs button.irrTab{color:var(--red)}
+.refbar{display:flex;flex-direction:column;gap:10px}
+.refbar .row{justify-content:space-between}
 .chip.all{border-style:dashed}
 .moodHead{grid-column:1/-1;margin:8px 0 -4px;font-family:var(--f-display);font-size:1.15rem;font-weight:700}
 .refhead{grid-column:1/-1;font-size:1rem}
@@ -199,9 +217,12 @@ td.none{color:var(--muted);font-size:.85rem}
   </section>
 
   <section id="view-ref" class="ref" hidden style="flex-direction:column;gap:16px">
-    <div class="row" style="justify-content:space-between">
-      <select id="verbSel" aria-label="動詞を選ぶ"></select>
-      <button class="btn ghost" id="backBtn" type="button" hidden>練習に戻る</button>
+    <div class="refbar">
+      <div class="segs" id="refGroups" role="tablist" aria-label="動詞の種類"></div>
+      <div class="row">
+        <select id="verbSel" aria-label="動詞を選ぶ（よく使う順）"></select>
+        <button class="btn ghost" id="backBtn" type="button" hidden>練習に戻る</button>
+      </div>
     </div>
     <div class="grid" id="refGrid"></div>
   </section>
@@ -664,11 +685,27 @@ $("resetWeak").onclick=()=>{misses={};store.set("coniuga.misses",misses);renderW
 
 // ---- 活用表 ----
 const sel=$("verbSel");
-[["規則 -are","are"],["規則 -ere","ere"],["規則 -ire","ire"],["不規則","irr"]].forEach(([lab,g])=>{
-  const og=document.createElement("optgroup");og.label=lab;
-  VERBS.filter(v=>v.group===g).sort((a,b)=>a.inf.localeCompare(b.inf)).forEach(v=>{const o=document.createElement("option");o.value=v.inf;o.textContent=v.inf+"（"+v.ja+"）";og.appendChild(o)});
-  sel.appendChild(og);
-});
+// よく使う順（一般的な頻度の目安。厳密な統計ではない）
+const FREQ=["essere","avere","fare","dire","potere","volere","dovere","andare","sapere","vedere","venire","stare","dare",
+  "prendere","mettere","conoscere","tenere","scrivere","leggere","chiedere","rispondere","uscire","rimanere","vivere","piacere",
+  "decidere","perdere","scegliere","aprire","morire","nascere","correre","chiudere","offrire","porre","bere","cadere","ridere",
+  "vincere","scendere","salire","togliere","accendere","spendere","piangere","rompere","tradurre",
+  "parlare","cercare","arrivare","tornare","lavorare","entrare","cominciare","pagare","mangiare","studiare","comprare","giocare","ascoltare","abitare",
+  "credere","ricevere","ripetere","vendere","temere",
+  "sentire","seguire","partire","servire","capire","finire","dormire","preferire","costruire","pulire","spedire"];
+const rank=v=>{const i=FREQ.indexOf(v.inf);return i<0?999:i};
+const GROUPS=[["are","<i>-are</i>"],["ere","<i>-ere</i>"],["ire","<i>-ire</i>"],["irr","不規則"]];
+let refGroup="irr";
+function fillVerbSel(g,keep){
+  refGroup=g;
+  $("refGroups").querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.g===g));
+  sel.innerHTML=VERBS.filter(v=>v.group===g).sort((a,b)=>rank(a)-rank(b))
+    .map(v=>`<option value="${v.inf}">${v.inf}（${v.ja}）</option>`).join("");
+  if(keep) sel.value=keep;
+}
+$("refGroups").innerHTML=GROUPS.map(([g,lab])=>`<button type="button" role="tab" data-g="${g}" class="${g==="irr"?"irrTab":""}">${lab}</button>`).join("");
+$("refGroups").querySelectorAll("button").forEach(b=>b.onclick=()=>{fillVerbSel(b.dataset.g);renderRef()});
+fillVerbSel("irr");
 function renderRef(){
   const v=VERBS.find(x=>x.inf===sel.value);
   const head=`<div class="blk refhead"><b>${v.inf}</b>　${v.ja}　<span class="note">助動詞 ${v.c.aux}${v.note?"／"+v.note:""}</span></div>`;
@@ -681,7 +718,7 @@ function showTab(ref){
   $("view-drill").hidden=ref;$("view-ref").hidden=!ref;
   if(ref){$("view-ref").style.display="flex";renderRef()} else {$("view-ref").style.display="";}
 }
-$("tableBtn").onclick=()=>{sel.value=q.v.inf;$("backBtn").hidden=false;showTab(true);window.scrollTo(0,0)};
+$("tableBtn").onclick=()=>{fillVerbSel(q.v.group,q.v.inf);$("backBtn").hidden=false;showTab(true);window.scrollTo(0,0)};
 $("backBtn").onclick=()=>{$("backBtn").hidden=true;showTab(false);window.scrollTo(0,0)};
 $("tab-drill").onclick=()=>{$("backBtn").hidden=true;showTab(false)};
 $("tab-ref").onclick=()=>showTab(true);
