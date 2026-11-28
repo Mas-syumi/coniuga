@@ -418,7 +418,9 @@ VERBS.forEach(v=>{v.c=conjugate(v); v.group=v.irr?"irr":(v.cls==="isc"?"ire":v.c
 // ---- 保存（このブラウザだけ） ----
 const store={get(k,d){try{const s=localStorage.getItem(k);return s?JSON.parse(s):d}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const settings=Object.assign({tenses:["pres","pp"],groups:["are","ere","ire","irr"],weakFirst:true,answer:"choice",count:"10"},store.get("coniuga.settings",{}));
+const settings=Object.assign({tenses:["pres"],groups:["are","ere","ire","irr"],weakFirst:true,answer:"choice",count:"10"},store.get("coniuga.settings",{}));
+// 初期値を「直説法現在のみ」に変えた版。前の初期値（現在・近過去）が残っている端末も一度だけ現在のみに戻す
+if((settings.v||0)<2){settings.tenses=["pres"];settings.v=2;store.set("coniuga.settings",settings)}
 settings.tenses=settings.tenses.filter(t=>TBY[t]); if(!settings.tenses.length) settings.tenses=["pres"];
 let misses=store.get("coniuga.misses",{});
 for(const k of Object.keys(misses)){const [inf,t]=k.split("|"); if(!TBY[t]||!VERBS.some(v=>v.inf===inf)) delete misses[k]}
