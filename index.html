@@ -79,6 +79,19 @@ table.conj tr.cur td{background:var(--accent-soft)}
 .end{color:var(--accent);font-weight:600}
 .sectionTitle{font-size:.72rem;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
 
+[hidden]{display:none!important}
+.setbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.setbox summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-weight:700;font-size:.9rem;list-style:none}
+.setbox summary::-webkit-details-marker{display:none}
+.setbox summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+.setbox[open] summary::before{transform:rotate(90deg)}
+.setbox .sum{font-weight:400;font-size:.8rem;color:var(--muted)}
+.setbox[open] > .settings{margin-top:12px}
+.chip.all{border-style:dashed}
+.moodHead{grid-column:1/-1;margin:8px 0 -4px;font-family:var(--f-display);font-size:1.15rem;font-weight:700}
+.refhead{grid-column:1/-1;font-size:1rem}
+.refhead b{font-family:var(--f-display);font-size:1.5rem;font-weight:500}
+td.none{color:var(--muted);font-size:.85rem}
 .weak{display:flex;flex-direction:column;gap:8px}
 .weak ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .weak li{font-size:.8rem;background:var(--bad-soft);color:var(--bad);padding:3px 10px;border-radius:999px}
@@ -102,12 +115,15 @@ table.conj tr.cur td{background:var(--accent-soft)}
   </header>
 
   <section id="view-drill" style="display:flex;flex-direction:column;gap:20px">
+    <details class="setbox" id="setBox">
+    <summary><span>出題の設定</span><span class="sum" id="setSummary"></span></summary>
     <div class="settings">
-      <div class="row"><span class="label">時制</span><div class="row" id="tenseChips"></div></div>
+      <div class="settings" id="tenseChips"></div>
       <div class="row"><span class="label">動詞</span><div class="row" id="groupChips"></div></div>
       <div class="row"><span class="label">回答</span><div class="row" id="answerChips"></div></div>
       <div class="row"><span class="label">出題</span><div class="row" id="modeChips"></div></div>
     </div>
+    </details>
 
     <div class="card" id="card">
       <div class="meta"><span class="tense" id="qTense"></span><span class="score" id="score"></span></div>
@@ -151,22 +167,37 @@ table.conj tr.cur td{background:var(--accent-soft)}
 </div>
 
 <script>
-const PERSONS=["io","tu","lui/lei","noi","voi","loro"];
+const P6=["io","tu","lui/lei","noi","voi","loro"], PIMPV=["tu","Lei","noi","voi","Loro"], P1=["—"];
+const MOODS=[{id:"ind",ja:"直説法"},{id:"cong",ja:"接続法"},{id:"cond",ja:"条件法"},{id:"impv",ja:"命令法"},{id:"nf",ja:"不定法"}];
 const TENSES=[
-  {id:"pres",it:"presente",ja:"現在"},
-  {id:"pp",it:"passato prossimo",ja:"近過去"},
-  {id:"imp",it:"imperfetto",ja:"半過去"},
-  {id:"fut",it:"futuro semplice",ja:"未来"},
-  {id:"cond",it:"condizionale presente",ja:"条件法現在"},
-  {id:"cong",it:"congiuntivo presente",ja:"接続法現在"},
+  {id:"pres",mood:"ind",it:"presente",ja:"現在"},
+  {id:"pp",mood:"ind",it:"passato prossimo",ja:"近過去",aux:"pres"},
+  {id:"imp",mood:"ind",it:"imperfetto",ja:"半過去"},
+  {id:"trp",mood:"ind",it:"trapassato prossimo",ja:"大過去",aux:"imp"},
+  {id:"rem",mood:"ind",it:"passato remoto",ja:"遠過去"},
+  {id:"trr",mood:"ind",it:"trapassato remoto",ja:"前過去",aux:"rem"},
+  {id:"fut",mood:"ind",it:"futuro semplice",ja:"未来"},
+  {id:"fa",mood:"ind",it:"futuro anteriore",ja:"先立未来",aux:"fut"},
+  {id:"cong",mood:"cong",it:"congiuntivo presente",ja:"接続法現在"},
+  {id:"cpa",mood:"cong",it:"congiuntivo passato",ja:"接続法過去",aux:"cong"},
+  {id:"cimp",mood:"cong",it:"congiuntivo imperfetto",ja:"接続法半過去"},
+  {id:"ctr",mood:"cong",it:"congiuntivo trapassato",ja:"接続法大過去",aux:"cimp"},
+  {id:"cond",mood:"cond",it:"condizionale presente",ja:"条件法現在"},
+  {id:"cps",mood:"cond",it:"condizionale passato",ja:"条件法過去",aux:"cond"},
+  {id:"impv",mood:"impv",it:"imperativo",ja:"命令法"},
+  {id:"ger",mood:"nf",it:"gerundio",ja:"ジェルンディオ"},
+  {id:"part",mood:"nf",it:"participio passato",ja:"過去分詞"},
 ];
+const TBY=Object.fromEntries(TENSES.map(t=>[t.id,t]));
+const personsOf=t=>t==="impv"?PIMPV:TBY[t].mood==="nf"?P1:P6;
+const pronOf=(t,i)=>TBY[t].mood==="nf"?"—":(TBY[t].mood==="cong"?"che ":"")+personsOf(t)[i];
 const END={
   are:{pres:["o","i","a","iamo","ate","ano"],cong:["i","i","i","iamo","iate","ino"]},
   ere:{pres:["o","i","e","iamo","ete","ono"],cong:["a","a","a","iamo","iate","ano"]},
   ire:{pres:["o","i","e","iamo","ite","ono"],cong:["a","a","a","iamo","iate","ano"]},
   isc:{pres:["isco","isci","isce","iamo","ite","iscono"],cong:["isca","isca","isca","iamo","iate","iscano"]},
 };
-const AUX={avere:["ho","hai","ha","abbiamo","avete","hanno"],essere:["sono","sei","è","siamo","siete","sono"]};
+const FUT=["ò","ai","à","emo","ete","anno"], COND=["ei","esti","ebbe","emmo","este","ebbero"];
 
 // -are の綴り調整: cerc+i→cerchi / mangi+erò→mangerò / studi+i→studi
 function join(stem,end,cls){
@@ -177,96 +208,182 @@ function join(stem,end,cls){
   return stem+end;
 }
 
+// 書き方: pres/cong/imperf/rem/cimp/impv は6つ（命令法は5つ）の形。"a|b" はどちらも正解。
+// imp=半過去・遠過去(tu,noi,voi)・接続法半過去・ジェルンディオの元になる形 / fut=未来・条件法の語幹
+// remS=遠過去の強変化語幹（io, lui, loro に使う）/ ci=接続法半過去の語幹
 const VERBS=[
   // 規則 -are
   {inf:"parlare",ja:"話す",cls:"are"},
   {inf:"abitare",ja:"住む",cls:"are"},
   {inf:"lavorare",ja:"働く",cls:"are"},
   {inf:"comprare",ja:"買う",cls:"are"},
+  {inf:"ascoltare",ja:"聴く",cls:"are"},
   {inf:"mangiare",ja:"食べる",cls:"are",note:"-giare：e の前で i が落ちる（mangerò）"},
+  {inf:"cominciare",ja:"始める",cls:"are",note:"-ciare：e の前で i が落ちる（comincerò）"},
   {inf:"cercare",ja:"探す",cls:"are",note:"-care：e・i の前に h が入る（cerchi）"},
+  {inf:"giocare",ja:"遊ぶ",cls:"are",note:"-care：e・i の前に h が入る（giochi）"},
   {inf:"pagare",ja:"払う",cls:"are",note:"-gare：e・i の前に h が入る（paghi）"},
   {inf:"studiare",ja:"勉強する",cls:"are",note:"-iare：i が重ならない（tu studi）"},
   {inf:"arrivare",ja:"着く",cls:"are",aux:"essere"},
   {inf:"tornare",ja:"戻る",cls:"are",aux:"essere"},
+  {inf:"entrare",ja:"入る",cls:"are",aux:"essere"},
   // 規則 -ere
   {inf:"credere",ja:"信じる・思う",cls:"ere"},
   {inf:"vendere",ja:"売る",cls:"ere"},
-  {inf:"prendere",ja:"取る",cls:"ere",pp:"preso",note:"過去分詞が不規則（preso）"},
-  {inf:"leggere",ja:"読む",cls:"ere",pp:"letto",note:"過去分詞が不規則（letto）"},
-  {inf:"scrivere",ja:"書く",cls:"ere",pp:"scritto",note:"過去分詞が不規則（scritto）"},
-  {inf:"chiudere",ja:"閉める",cls:"ere",pp:"chiuso",note:"過去分詞が不規則（chiuso）"},
+  {inf:"ripetere",ja:"繰り返す",cls:"ere"},
+  {inf:"ricevere",ja:"受け取る",cls:"ere"},
+  {inf:"temere",ja:"恐れる",cls:"ere"},
   // 規則 -ire
   {inf:"dormire",ja:"眠る",cls:"ire"},
   {inf:"sentire",ja:"感じる・聞く",cls:"ire"},
+  {inf:"servire",ja:"役に立つ・給仕する",cls:"ire"},
+  {inf:"seguire",ja:"ついて行く",cls:"ire"},
   {inf:"partire",ja:"出発する",cls:"ire",aux:"essere"},
-  {inf:"aprire",ja:"開ける",cls:"ire",pp:"aperto",note:"過去分詞が不規則（aperto）"},
   {inf:"finire",ja:"終える",cls:"isc",note:"-isc- 型（finisco）"},
   {inf:"capire",ja:"理解する",cls:"isc",note:"-isc- 型（capisco）"},
   {inf:"preferire",ja:"〜の方を好む",cls:"isc",note:"-isc- 型（preferisco）"},
+  {inf:"pulire",ja:"掃除する",cls:"isc",note:"-isc- 型（pulisco）"},
+  {inf:"spedire",ja:"送る",cls:"isc",note:"-isc- 型（spedisco）"},
+  {inf:"costruire",ja:"建てる",cls:"isc",note:"-isc- 型（costruisco）"},
   // 不規則
   {inf:"essere",ja:"〜である・いる",cls:"ere",irr:1,aux:"essere",pp:"stato",
     pres:["sono","sei","è","siamo","siete","sono"],imperf:["ero","eri","era","eravamo","eravate","erano"],
-    fut:"sar",cong:["sia","sia","sia","siamo","siate","siano"]},
-  {inf:"avere",ja:"持つ",cls:"ere",irr:1,
-    pres:["ho","hai","ha","abbiamo","avete","hanno"],fut:"avr",cong:["abbia","abbia","abbia","abbiamo","abbiate","abbiano"]},
+    rem:["fui","fosti","fu","fummo","foste","furono"],fut:"sar",cong:["sia","sia","sia","siamo","siate","siano"],
+    cimp:["fossi","fossi","fosse","fossimo","foste","fossero"],impv:["sii","sia","siamo","siate","siano"]},
+  {inf:"avere",ja:"持つ",cls:"ere",irr:1,remS:"ebb",
+    pres:["ho","hai","ha","abbiamo","avete","hanno"],fut:"avr",cong:["abbia","abbia","abbia","abbiamo","abbiate","abbiano"],
+    impv:["abbi","abbia","abbiamo","abbiate","abbiano"]},
   {inf:"andare",ja:"行く",cls:"are",irr:1,aux:"essere",
-    pres:["vado","vai","va","andiamo","andate","vanno"],fut:"andr",cong:["vada","vada","vada","andiamo","andiate","vadano"]},
-  {inf:"fare",ja:"する・作る",cls:"are",irr:1,pp:"fatto",imp:"face",
-    pres:["faccio","fai","fa","facciamo","fate","fanno"],fut:"far",cong:["faccia","faccia","faccia","facciamo","facciate","facciano"]},
-  {inf:"dire",ja:"言う",cls:"ire",irr:1,pp:"detto",imp:"dice",
-    pres:["dico","dici","dice","diciamo","dite","dicono"],fut:"dir",cong:["dica","dica","dica","diciamo","diciate","dicano"]},
-  {inf:"stare",ja:"いる・〜の状態だ",cls:"are",irr:1,aux:"essere",
-    pres:["sto","stai","sta","stiamo","state","stanno"],fut:"star",cong:["stia","stia","stia","stiamo","stiate","stiano"]},
-  {inf:"dare",ja:"与える",cls:"are",irr:1,
-    pres:["do","dai","dà","diamo","date","danno"],fut:"dar",cong:["dia","dia","dia","diamo","diate","diano"]},
-  {inf:"venire",ja:"来る",cls:"ire",irr:1,aux:"essere",pp:"venuto",
+    pres:["vado","vai","va","andiamo","andate","vanno"],fut:"andr",cong:["vada","vada","vada","andiamo","andiate","vadano"],
+    impv:["va'|vai","vada","andiamo","andate","vadano"]},
+  {inf:"fare",ja:"する・作る",cls:"are",irr:1,pp:"fatto",imp:"face",remS:"fec",
+    pres:["faccio","fai","fa","facciamo","fate","fanno"],fut:"far",cong:["faccia","faccia","faccia","facciamo","facciate","facciano"],
+    impv:["fa'|fai","faccia","facciamo","fate","facciano"]},
+  {inf:"dire",ja:"言う",cls:"ire",irr:1,pp:"detto",imp:"dice",remS:"diss",
+    pres:["dico","dici","dice","diciamo","dite","dicono"],fut:"dir",cong:["dica","dica","dica","diciamo","diciate","dicano"],
+    impv:["di'","dica","diciamo","dite","dicano"]},
+  {inf:"stare",ja:"いる・〜の状態だ",cls:"are",irr:1,aux:"essere",pp:"stato",ci:"ste",
+    pres:["sto","stai","sta","stiamo","state","stanno"],rem:["stetti","stesti","stette","stemmo","steste","stettero"],
+    fut:"star",cong:["stia","stia","stia","stiamo","stiate","stiano"],impv:["sta'|stai","stia","stiamo","state","stiano"]},
+  {inf:"dare",ja:"与える",cls:"are",irr:1,ci:"de",
+    pres:["do","dai","dà","diamo","date","danno"],rem:["diedi|detti","desti","diede|dette","demmo","deste","diedero|dettero"],
+    fut:"dar",cong:["dia","dia","dia","diamo","diate","diano"],impv:["da'|dai","dia","diamo","date","diano"]},
+  {inf:"venire",ja:"来る",cls:"ire",irr:1,aux:"essere",pp:"venuto",remS:"venn",
     pres:["vengo","vieni","viene","veniamo","venite","vengono"],fut:"verr",cong:["venga","venga","venga","veniamo","veniate","vengano"]},
   {inf:"uscire",ja:"出る",cls:"ire",irr:1,aux:"essere",
     pres:["esco","esci","esce","usciamo","uscite","escono"],cong:["esca","esca","esca","usciamo","usciate","escano"]},
-  {inf:"potere",ja:"〜できる",cls:"ere",irr:1,
-    pres:["posso","puoi","può","possiamo","potete","possono"],fut:"potr",cong:["possa","possa","possa","possiamo","possiate","possano"]},
-  {inf:"volere",ja:"〜したい",cls:"ere",irr:1,
-    pres:["voglio","vuoi","vuole","vogliamo","volete","vogliono"],fut:"vorr",cong:["voglia","voglia","voglia","vogliamo","vogliate","vogliano"]},
-  {inf:"dovere",ja:"〜しなければならない",cls:"ere",irr:1,
-    pres:["devo","devi","deve","dobbiamo","dovete","devono"],fut:"dovr",cong:["debba","debba","debba","dobbiamo","dobbiate","debbano"]},
-  {inf:"sapere",ja:"知っている",cls:"ere",irr:1,
-    pres:["so","sai","sa","sappiamo","sapete","sanno"],fut:"sapr",cong:["sappia","sappia","sappia","sappiamo","sappiate","sappiano"]},
-  {inf:"vedere",ja:"見る",cls:"ere",irr:1,pp:"visto",ppAlt:["veduto"],fut:"vedr"},
-  {inf:"bere",ja:"飲む",cls:"ere",irr:1,pp:"bevuto",imp:"beve",
+  {inf:"salire",ja:"登る・乗る",cls:"ire",irr:1,aux:"essere",
+    pres:["salgo","sali","sale","saliamo","salite","salgono"],cong:["salga","salga","salga","saliamo","saliate","salgano"],
+    note:"「〜を登る」のように目的語をとるときは avere"},
+  {inf:"morire",ja:"死ぬ",cls:"ire",irr:1,aux:"essere",pp:"morto",
+    pres:["muoio","muori","muore","moriamo","morite","muoiono"],cong:["muoia","muoia","muoia","moriamo","moriate","muoiano"]},
+  {inf:"aprire",ja:"開ける",cls:"ire",irr:1,pp:"aperto",note:"過去分詞が不規則（aperto）"},
+  {inf:"offrire",ja:"提供する・おごる",cls:"ire",irr:1,pp:"offerto",note:"過去分詞が不規則（offerto）"},
+  {inf:"potere",ja:"〜できる",cls:"ere",irr:1,noImpv:1,
+    pres:["posso","puoi","può","possiamo","potete","possono"],rem:["potei","potesti","poté","potemmo","poteste","poterono"],
+    fut:"potr",cong:["possa","possa","possa","possiamo","possiate","possano"],note:"命令法はない"},
+  {inf:"volere",ja:"〜したい",cls:"ere",irr:1,noImpv:1,remS:"voll",
+    pres:["voglio","vuoi","vuole","vogliamo","volete","vogliono"],fut:"vorr",cong:["voglia","voglia","voglia","vogliamo","vogliate","vogliano"],
+    note:"命令法はふつう使わない"},
+  {inf:"dovere",ja:"〜しなければならない",cls:"ere",irr:1,noImpv:1,
+    pres:["devo","devi","deve","dobbiamo","dovete","devono"],fut:"dovr",cong:["debba","debba","debba","dobbiamo","dobbiate","debbano"],
+    note:"命令法はない"},
+  {inf:"sapere",ja:"知っている",cls:"ere",irr:1,remS:"sepp",
+    pres:["so","sai","sa","sappiamo","sapete","sanno"],fut:"sapr",cong:["sappia","sappia","sappia","sappiamo","sappiate","sappiano"],
+    impv:["sappi","sappia","sappiamo","sappiate","sappiano"]},
+  {inf:"vedere",ja:"見る",cls:"ere",irr:1,pp:"visto|veduto",remS:"vid",fut:"vedr"},
+  {inf:"bere",ja:"飲む",cls:"ere",irr:1,pp:"bevuto",imp:"beve",remS:"bevv",
     pres:["bevo","bevi","beve","beviamo","bevete","bevono"],fut:"berr",cong:["beva","beva","beva","beviamo","beviate","bevano"]},
-  {inf:"rimanere",ja:"留まる",cls:"ere",irr:1,aux:"essere",pp:"rimasto",
+  {inf:"rimanere",ja:"留まる",cls:"ere",irr:1,aux:"essere",pp:"rimasto",remS:"rimas",
     pres:["rimango","rimani","rimane","rimaniamo","rimanete","rimangono"],fut:"rimarr",cong:["rimanga","rimanga","rimanga","rimaniamo","rimaniate","rimangano"]},
+  {inf:"tenere",ja:"保つ・持っている",cls:"ere",irr:1,remS:"tenn",
+    pres:["tengo","tieni","tiene","teniamo","tenete","tengono"],fut:"terr",cong:["tenga","tenga","tenga","teniamo","teniate","tengano"]},
+  {inf:"porre",ja:"置く",cls:"ere",irr:1,pp:"posto",imp:"pone",remS:"pos",
+    pres:["pongo","poni","pone","poniamo","ponete","pongono"],fut:"porr",cong:["ponga","ponga","ponga","poniamo","poniate","pongano"],
+    note:"-porre 型（comporre, proporre, supporre も同じ活用）"},
+  {inf:"tradurre",ja:"翻訳する",cls:"ere",irr:1,pp:"tradotto",imp:"traduce",remS:"traduss",
+    pres:["traduco","traduci","traduce","traduciamo","traducete","traducono"],fut:"tradurr",cong:["traduca","traduca","traduca","traduciamo","traduciate","traducano"],
+    note:"-durre 型（produrre, condurre も同じ活用）"},
+  {inf:"scegliere",ja:"選ぶ",cls:"ere",irr:1,pp:"scelto",remS:"scels",
+    pres:["scelgo","scegli","sceglie","scegliamo","scegliete","scelgono"],cong:["scelga","scelga","scelga","scegliamo","scegliate","scelgano"]},
+  {inf:"togliere",ja:"取り除く",cls:"ere",irr:1,pp:"tolto",remS:"tols",
+    pres:["tolgo","togli","toglie","togliamo","togliete","tolgono"],cong:["tolga","tolga","tolga","togliamo","togliate","tolgano"]},
+  {inf:"piacere",ja:"気に入る",cls:"ere",irr:1,aux:"essere",pp:"piaciuto",remS:"piacqu",
+    pres:["piaccio","piaci","piace","piacciamo","piacete","piacciono"],cong:["piaccia","piaccia","piaccia","piacciamo","piacciate","piacciano"]},
+  {inf:"nascere",ja:"生まれる",cls:"ere",irr:1,aux:"essere",pp:"nato",remS:"nacqu"},
+  {inf:"cadere",ja:"落ちる・転ぶ",cls:"ere",irr:1,aux:"essere",remS:"cadd",fut:"cadr"},
+  {inf:"vivere",ja:"生きる・暮らす",cls:"ere",irr:1,pp:"vissuto",remS:"viss",fut:"vivr",note:"目的語をとらないときは essere も使う（sono vissuto）"},
+  {inf:"conoscere",ja:"知っている（人・場所）",cls:"ere",irr:1,pp:"conosciuto",remS:"conobb"},
+  {inf:"prendere",ja:"取る",cls:"ere",irr:1,pp:"preso",remS:"pres"},
+  {inf:"mettere",ja:"置く・入れる",cls:"ere",irr:1,pp:"messo",remS:"mis"},
+  {inf:"leggere",ja:"読む",cls:"ere",irr:1,pp:"letto",remS:"less"},
+  {inf:"scrivere",ja:"書く",cls:"ere",irr:1,pp:"scritto",remS:"scriss"},
+  {inf:"chiudere",ja:"閉める",cls:"ere",irr:1,pp:"chiuso",remS:"chius"},
+  {inf:"chiedere",ja:"尋ねる・頼む",cls:"ere",irr:1,pp:"chiesto",remS:"chies"},
+  {inf:"rispondere",ja:"答える",cls:"ere",irr:1,pp:"risposto",remS:"rispos"},
+  {inf:"decidere",ja:"決める",cls:"ere",irr:1,pp:"deciso",remS:"decis"},
+  {inf:"ridere",ja:"笑う",cls:"ere",irr:1,pp:"riso",remS:"ris"},
+  {inf:"correre",ja:"走る",cls:"ere",irr:1,pp:"corso",remS:"cors",note:"行き先を言うときは essere も使う（sono corso a casa）"},
+  {inf:"perdere",ja:"失う・負ける",cls:"ere",irr:1,pp:"perso|perduto",remS:"pers"},
+  {inf:"scendere",ja:"降りる",cls:"ere",irr:1,aux:"essere",pp:"sceso",remS:"sces"},
+  {inf:"accendere",ja:"点ける",cls:"ere",irr:1,pp:"acceso",remS:"acces"},
+  {inf:"spendere",ja:"（お金を）使う",cls:"ere",irr:1,pp:"speso",remS:"spes"},
+  {inf:"vincere",ja:"勝つ",cls:"ere",irr:1,pp:"vinto",remS:"vins"},
+  {inf:"piangere",ja:"泣く",cls:"ere",irr:1,pp:"pianto",remS:"pians"},
+  {inf:"rompere",ja:"壊す",cls:"ere",irr:1,pp:"rotto",remS:"rupp"},
 ];
 
-function conjugate(v){
-  const cls=v.cls, stem=v.inf.slice(0,-3), E=END[cls];
-  const simple=a=>a.map(f=>({show:f,accept:[f]}));
-  const pres=v.pres||E.pres.map(e=>join(stem,e,cls));
-  const cong=v.cong||E.cong.map(e=>join(stem,e,cls));
-  const impBase=v.imp||v.inf.slice(0,-2);
-  const imperf=v.imperf||["vo","vi","va","vamo","vate","vano"].map(e=>impBase+e);
-  const fs=v.fut||(cls==="are"?join(stem,"er","are"):cls==="ere"?stem+"er":stem+"ir");
-  const fut=["ò","ai","à","emo","ete","anno"].map(e=>fs+e);
-  const cond=["ei","esti","ebbe","emmo","este","ebbero"].map(e=>fs+e);
+function simpleForms(v){
+  const cls=v.cls, stem=v.inf.slice(0,-3), E=END[cls], J=e=>join(stem,e,cls);
+  const pres=v.pres||E.pres.map(J);
+  const cong=v.cong||E.cong.map(J);
+  const ib=v.imp||v.inf.slice(0,-2);
+  const imp=v.imperf||["vo","vi","va","vamo","vate","vano"].map(e=>ib+e);
+  const fs=v.fut||(cls==="are"?J("er"):cls==="ere"?stem+"er":stem+"ir");
+  const fut=FUT.map(e=>fs+e), cond=COND.map(e=>fs+e);
+  let rem;
+  if(v.rem) rem=v.rem;
+  else if(v.remS){const s=v.remS,w=ib; rem=[s+"i",w+"sti",s+"e",w+"mmo",w+"ste",s+"ero"];}
+  else if(cls==="are") rem=["ai","asti","ò","ammo","aste","arono"].map(J);
+  else if(cls==="ere") rem=[`${stem}ei|${stem}etti`,stem+"esti",`${stem}é|${stem}ette`,stem+"emmo",stem+"este",`${stem}erono|${stem}ettero`];
+  else rem=["ii","isti","ì","immo","iste","irono"].map(e=>stem+e);
+  const cb=v.ci||ib;
+  const cimp=v.cimp||["ssi","ssi","sse","ssimo","ste","ssero"].map(e=>cb+e);
+  const impv=v.noImpv?null:(v.impv||[cls==="are"?J("a"):pres[1],cong[2],pres[3],pres[4],cong[5]]);
+  const ger=v.ger||(ib.endsWith("i")?ib.slice(0,-1)+"endo":ib+"ndo");
   const pp=v.pp||(cls==="are"?stem+"ato":cls==="ere"?stem+"uto":stem+"ito");
-  const pps=[pp,...(v.ppAlt||[])];
-  const aux=v.aux||"avere";
-  const past=AUX[aux].map((a,i)=>{
-    if(aux==="avere") return {show:a+" "+pps.join(" / "),accept:pps.map(p=>a+" "+p)};
-    const b=pp.slice(0,-1), pl=i>=3;
-    return {show:a+" "+b+(pl?"i/e":"o/a"),accept:(pl?["i","e"]:["o","a"]).map(x=>a+" "+b+x)};
-  });
-  return {pres:simple(pres),pp:past,imp:simple(imperf),fut:simple(fut),cond:simple(cond),cong:simple(cong),aux,ppForm:pp};
+  return {pres,cong,imp,fut,cond,rem,cimp,impv,ger,pp};
 }
+const cellOf=s=>{const a=s.split("|");return {show:a.join(" / "),accept:a}};
+let AUXS={};
+function compound(a,i,aux,pps){
+  if(aux==="avere") return {show:a+" "+pps.join(" / "),accept:pps.map(p=>a+" "+p)};
+  const b=pps[0].slice(0,-1), pl=i>=3;
+  return {show:a+" "+b+(pl?"i/e":"o/a"),accept:(pl?["i","e"]:["o","a"]).map(x=>a+" "+b+x)};
+}
+function conjugate(v){
+  const s=simpleForms(v), aux=v.aux||"avere", pps=s.pp.split("|"), c={aux,pps};
+  for(const t of TENSES){
+    if(t.aux) c[t.id]=AUXS[aux][t.aux].map((a,i)=>compound(a,i,aux,pps));
+    else if(t.id==="ger") c.ger=[cellOf(s.ger)];
+    else if(t.id==="part") c.part=[cellOf(s.pp)];
+    else c[t.id]=s[t.id]?s[t.id].map(cellOf):null;
+  }
+  return c;
+}
+for(const a of ["avere","essere"]) AUXS[a]=simpleForms(VERBS.find(v=>v.inf===a));
 VERBS.forEach(v=>{v.c=conjugate(v); v.group=v.irr?"irr":(v.cls==="isc"?"ire":v.cls)});
 
 // ---- 保存（このブラウザだけ） ----
 const store={get(k,d){try{const s=localStorage.getItem(k);return s?JSON.parse(s):d}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const settings=Object.assign({tenses:["pres","pp"],groups:["are","ere","ire","irr"],weakFirst:true,answer:"choice"},store.get("coniuga.settings",{}));
+settings.tenses=settings.tenses.filter(t=>TBY[t]); if(!settings.tenses.length) settings.tenses=["pres"];
 let misses=store.get("coniuga.misses",{});
+for(const k of Object.keys(misses)){const [inf,t]=k.split("|"); if(!TBY[t]||!VERBS.some(v=>v.inf===inf)) delete misses[k]}
 let score={ok:0,total:0,streak:0};
+const $=id=>document.getElementById(id);
+const saveSettings=()=>store.set("coniuga.settings",settings);
 
 // ---- 設定チップ ----
 function chipRow(el,items,isOn,toggle){
@@ -274,46 +391,82 @@ function chipRow(el,items,isOn,toggle){
   items.forEach(it=>{
     const b=document.createElement("button");b.type="button";b.className="chip";
     b.innerHTML=it.html;b.setAttribute("aria-pressed",isOn(it.id));
-    b.onclick=()=>{toggle(it.id);b.setAttribute("aria-pressed",isOn(it.id));store.set("coniuga.settings",settings);next()};
+    b.onclick=()=>{toggle(it.id);b.setAttribute("aria-pressed",isOn(it.id));saveSettings();next()};
     el.appendChild(b);
   });
 }
 function toggleIn(arr,id){const i=arr.indexOf(id); if(i>=0){if(arr.length>1)arr.splice(i,1)} else arr.push(id)}
-chipRow(document.getElementById("tenseChips"),TENSES.map(t=>({id:t.id,html:t.ja+" <i>"+t.it+"</i>"})),id=>settings.tenses.includes(id),id=>toggleIn(settings.tenses,id));
-chipRow(document.getElementById("groupChips"),[{id:"are",html:"規則 <i>-are</i>"},{id:"ere",html:"規則 <i>-ere</i>"},{id:"ire",html:"規則 <i>-ire</i>"},{id:"irr",html:"不規則"}],id=>settings.groups.includes(id),id=>toggleIn(settings.groups,id));
-chipRow(document.getElementById("answerChips"),[{id:"choice",html:"4択"},{id:"type",html:"入力"}],id=>settings.answer===id,id=>{settings.answer=id;document.querySelectorAll("#answerChips .chip").forEach((b,i)=>b.setAttribute("aria-pressed",["choice","type"][i]===id))});
-chipRow(document.getElementById("modeChips"),[{id:"weak",html:"間違えた問題を多めに"}],()=>settings.weakFirst,()=>{settings.weakFirst=!settings.weakFirst});
+function renderTenseChips(){
+  const box=$("tenseChips"); box.innerHTML="";
+  for(const m of MOODS){
+    const ts=TENSES.filter(t=>t.mood===m.id);
+    const row=document.createElement("div");row.className="row";
+    row.innerHTML=`<span class="label">${m.ja}</span>`;
+    const chips=document.createElement("div");chips.className="row";
+    const allOn=ts.every(t=>settings.tenses.includes(t.id));
+    if(ts.length>1){
+      const all=document.createElement("button");all.type="button";all.className="chip all";
+      all.textContent=allOn?"すべて外す":"すべて";
+      all.onclick=()=>{
+        if(allOn){const rest=settings.tenses.filter(id=>!ts.some(t=>t.id===id)); settings.tenses=rest.length?rest:[ts[0].id];}
+        else ts.forEach(t=>{if(!settings.tenses.includes(t.id))settings.tenses.push(t.id)});
+        saveSettings();renderTenseChips();next();
+      };
+      chips.appendChild(all);
+    }
+    for(const t of ts){
+      const b=document.createElement("button");b.type="button";b.className="chip";
+      const short=t.ja.replace(m.ja.slice(0,3),"")||t.ja;
+      b.innerHTML=`${short} <i>${t.it.replace(/^(congiuntivo|condizionale) /,"")}</i>`;
+      b.setAttribute("aria-pressed",settings.tenses.includes(t.id));
+      b.onclick=()=>{toggleIn(settings.tenses,t.id);saveSettings();renderTenseChips();next()};
+      chips.appendChild(b);
+    }
+    row.appendChild(chips);box.appendChild(row);
+  }
+}
+renderTenseChips();
+function renderSummary(){
+  const ts=settings.tenses.map(id=>TBY[id]);
+  const names=ts.length<=3?ts.map(t=>t.ja).join("・"):`${ts.length}の時制`;
+  const g={are:"-are",ere:"-ere",ire:"-ire",irr:"不規則"};
+  $("setSummary").textContent=`${names} ／ ${settings.groups.map(x=>g[x]).join("・")} ／ ${settings.answer==="choice"?"4択":"入力"}`;
+}
+try{ if(store.get("coniuga.setOpen",true)) $("setBox").open=true; }catch(e){}
+$("setBox").addEventListener("toggle",()=>store.set("coniuga.setOpen",$("setBox").open));
+chipRow($("groupChips"),[{id:"are",html:"規則 <i>-are</i>"},{id:"ere",html:"規則 <i>-ere</i>"},{id:"ire",html:"規則 <i>-ire</i>"},{id:"irr",html:"不規則"}],id=>settings.groups.includes(id),id=>toggleIn(settings.groups,id));
+chipRow($("answerChips"),[{id:"choice",html:"4択"},{id:"type",html:"入力"}],id=>settings.answer===id,id=>{settings.answer=id;document.querySelectorAll("#answerChips .chip").forEach((b,i)=>b.setAttribute("aria-pressed",["choice","type"][i]===id))});
+chipRow($("modeChips"),[{id:"weak",html:"間違えた問題を多めに"}],()=>settings.weakFirst,()=>{settings.weakFirst=!settings.weakFirst});
 
 // ---- 出題 ----
-const $=id=>document.getElementById(id);
 let q=null, answered=false, last="";
 function key(v,t){return v.inf+"|"+t}
 function pick(){
   const pool=[];
   VERBS.filter(v=>settings.groups.includes(v.group)).forEach(v=>settings.tenses.forEach(t=>{
-    const w=1+(settings.weakFirst?3*(misses[key(v,t)]||0):0);
-    pool.push({v,t,w});
+    if(!v.c[t]) return;
+    pool.push({v,t,w:1+(settings.weakFirst?3*(misses[key(v,t)]||0):0)});
   }));
   let r;
   for(let tries=0;tries<5;tries++){
-    let total=pool.reduce((s,p)=>s+p.w,0), x=Math.random()*total;
+    let x=Math.random()*pool.reduce((s,p)=>s+p.w,0);
     r=pool.find(p=>(x-=p.w)<0)||pool[0];
-    const p=Math.floor(Math.random()*6);
-    r={...r,p};
+    r={...r,p:Math.floor(Math.random()*r.v.c[r.t].length)};
     if(r.v.inf+r.t+r.p!==last) break;
   }
   last=r.v.inf+r.t+r.p; return r;
 }
 function next(){
+  renderSummary();
   q=pick(); answered=false;
-  const t=TENSES.find(x=>x.id===q.t);
+  const t=TBY[q.t];
   $("qTense").textContent=t.ja+" · "+t.it;
   $("qVerb").innerHTML=q.v.inf+(q.v.irr?'<span class="irr">不規則</span>':"");
   $("qJa").textContent=q.v.ja;
   $("tableBtn").textContent=q.v.inf+" の活用表";
-  $("qPron").textContent=(q.t==="cong"?"che ":"")+PERSONS[q.p];
+  $("qPron").textContent=pronOf(q.t,q.p);
   const choice=settings.answer==="choice";
-  $("answer").hidden=!choice?false:true; $("accents").hidden=choice; $("choices").hidden=!choice;
+  $("answer").hidden=choice; $("accents").hidden=choice; $("choices").hidden=!choice;
   $("checkBtn").hidden=choice;
   const a=$("answer"); a.value=""; a.className="";
   if(choice) buildChoices(); else a.focus({preventScroll:true});
@@ -321,23 +474,29 @@ function next(){
   $("checkBtn").textContent="答え合わせ"; $("skipBtn").hidden=false;
   renderScore();
 }
-// 紛らわしい選択肢: 同じ時制の別人称 / 同じ人称の別時制 / アクセント抜け / 助動詞違い
+// 紛らわしい選択肢: アクセント抜け / 助動詞違い / 規則活用と思い込んだ形 / 同じ時制の別人称 / 同じ人称の別時制
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const NOREG=["essere","avere","fare","dire","dare","stare","porre","tradurre","bere"];
+function regularGuess(v){
+  if(!v.irr||NOREG.includes(v.inf)) return null;
+  const cls=v.inf.endsWith("are")?"are":v.inf.endsWith("ere")?"ere":"ire";
+  return conjugate({inf:v.inf,cls,aux:v.aux});
+}
 function buildChoices(){
-  const v=q.v,c=v.c,cell=c[q.t][q.p],right=cell.show;
+  const v=q.v,c=v.c,t=TBY[q.t],cell=c[q.t][q.p],right=cell.show;
   const bad=new Set([right,...cell.accept]);
-  const ok=s=>s&&!bad.has(s);
+  const ok=s=>s&&!bad.has(s)&&!s.split(" / ").some(x=>bad.has(x));
   const tricky=[];
   if(plain(right)!==right) tricky.push(plain(right));
-  if(q.t==="pp"){
-    if(c.aux==="avere"){const b=c.ppForm.slice(0,-1);tricky.push(AUX.essere[q.p]+" "+b+(q.p>=3?"i/e":"o/a"))}
-    else tricky.push(AUX.avere[q.p]+" "+c.ppForm);
-  }
-  const samePerson=TENSES.filter(t=>t.id!==q.t).map(t=>c[t.id][q.p].show);
+  if(t.aux){const o=c.aux==="avere"?"essere":"avere"; tricky.push(compound(AUXS[o][t.aux][q.p],q.p,o,c.pps).show)}
+  const rg=regularGuess(v); if(rg&&rg[q.t]&&rg[q.t][q.p]) tricky.push(rg[q.t][q.p].show);
+  if(q.t==="ger") tricky.push(right.replace(/ando$/,"#").replace(/endo$/,"ando").replace("#","endo"));
   const sameTense=c[q.t].map(x=>x.show).filter((s,i)=>i!==q.p);
-  const groups=[shuffle(tricky),shuffle(sameTense),shuffle(samePerson)];
+  const samePers=TENSES.filter(x=>x.id!==q.t&&c[x.id]&&c[x.id].length===c[q.t].length).map(x=>c[x.id][q.p].show);
+  const any=TENSES.filter(x=>c[x.id]).flatMap(x=>c[x.id].map(y=>y.show));
+  const groups=[shuffle(tricky),shuffle(sameTense),shuffle(samePers),shuffle(any)];
   const out=[];
-  for(let round=0;out.length<3&&round<6;round++) for(const g of groups){
+  for(let round=0;out.length<3&&round<8;round++) for(const g of groups){
     const s=g.find(x=>ok(x)&&!out.includes(x)); if(s&&out.length<3) out.push(s);
   }
   const opts=shuffle([right,...out]);
@@ -358,21 +517,22 @@ document.addEventListener("keydown",e=>{
   if(!answered&&/^[1-4]$/.test(e.key)){const b=$("choices").children[+e.key-1]; if(b){e.preventDefault();choose(b)}}
   else if(answered&&(e.key==="Enter"||e.key===" ")&&e.target.tagName!=="BUTTON"){e.preventDefault();next()}
 });
-function norm(s){
-  return s.toLowerCase().replace(/[’`]/g,"'").trim()
-    .replace(/([aeiou])'(?=\s|$)/g,(m,c)=>({a:"à",e:"è",i:"ì",o:"ò",u:"ù"})[c])
-    .replace(/\s+/g," ")
+// 入力の正規化。va' や di' はアポストロフィのまま、parlero' は parlerò として受け付ける
+function candidates(s){
+  const base=s.toLowerCase().replace(/[’`]/g,"'").trim().replace(/\s+/g," ")
     .replace(/^(che )?(io|tu|lui\/lei|lui|lei|noi|voi|loro) /,"");
+  const grave=base.replace(/([aeiou])'(?=\s|$)/g,(m,c)=>({a:"à",e:"è",i:"ì",o:"ò",u:"ù"})[c]);
+  return [base,grave,grave.replace(/è(?=\s|$)/g,"é")];
 }
-const plain=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"");
+const plain=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/'/g,"");
 function check(skip,chosenRight){
   if(answered){next();return}
-  const cell=q.v.c[q.t][q.p], given=norm($("answer").value);
+  const cell=q.v.c[q.t][q.p], cands=candidates($("answer").value);
   let res="bad";
   if(chosenRight!==undefined){ if(chosenRight) res="ok"; }
   else if(!skip){
-    if(cell.accept.includes(given)) res="ok";
-    else if(given&&cell.accept.some(a=>plain(a)===plain(given))) res="near";
+    if(cell.accept.some(a=>cands.includes(a))) res="ok";
+    else if(cands[0]&&cell.accept.some(a=>plain(a)===plain(cands[0]))) res="near";
   }
   answered=true; score.total++;
   const k=key(q.v,q.t);
@@ -383,12 +543,12 @@ function check(skip,chosenRight){
   const fb=$("fb"); fb.hidden=false; fb.className="feedback "+res;
   const msg={ok:"正解",near:"惜しい：アクセント記号が違います",bad:skip?"答え":"不正解"}[res];
   let html=msg+"　<b>"+cell.show+"</b>";
-  const notes=[];
-  if(q.t==="pp") notes.push("助動詞は "+q.v.c.aux+(q.v.c.aux==="essere"?"。過去分詞は主語の性・数に一致します":""));
+  const notes=[], t=TBY[q.t];
+  if(t.aux) notes.push("助動詞は "+q.v.c.aux+(q.v.c.aux==="essere"?"。過去分詞は主語の性・数に一致します":""));
+  if(q.t==="impv"&&/'/.test(cell.show)) notes.push("アポストロフィ付きの短い形（va' など）");
   if(q.v.note) notes.push(q.v.note);
   if(notes.length) html+='<div class="note">'+notes.join("／")+"</div>";
   fb.innerHTML=html;
-  const t=TENSES.find(x=>x.id===q.t);
   $("rowTitle").textContent=q.v.inf+" — "+t.it;
   $("rowTable").innerHTML=rowHtml(q.v,q.t,q.p);
   $("rowRef").hidden=false;
@@ -398,13 +558,16 @@ function check(skip,chosenRight){
 }
 // 不定詞の語幹と共通しない部分（語尾）を色付け
 function mark(form,inf){
-  const words=form.split(" "), w=words.pop(), stem=inf.slice(0,-3);
-  let i=0; while(i<w.length&&i<stem.length&&w[i]===stem[i]) i++;
-  if(i===0) return form;
-  return (words.length?words.join(" ")+" ":"")+w.slice(0,i)+'<span class="end">'+w.slice(i)+"</span>";
+  return form.split(" / ").map(f=>{
+    const words=f.split(" "), w=words.pop(), stem=inf.slice(0,-3);
+    let i=0; while(i<w.length&&i<stem.length&&w[i]===stem[i]) i++;
+    if(i===0) return f;
+    return (words.length?words.join(" ")+" ":"")+w.slice(0,i)+'<span class="end">'+w.slice(i)+"</span>";
+  }).join(" / ");
 }
 function rowHtml(v,t,cur){
-  return v.c[t].map((c,i)=>`<tr class="${i===cur?"cur":""}"><td>${(t==="cong"?"che ":"")+PERSONS[i]}</td><td>${mark(c.show,v.inf)}</td></tr>`).join("");
+  if(!v.c[t]) return `<tr><td colspan="2" class="none">この動詞には${TBY[t].ja}がありません</td></tr>`;
+  return v.c[t].map((c,i)=>`<tr class="${i===cur?"cur":""}"><td>${pronOf(t,i)}</td><td>${mark(c.show,v.inf)}</td></tr>`).join("");
 }
 function renderScore(){
   const pct=score.total?Math.round(score.ok/score.total*100):0;
@@ -412,13 +575,13 @@ function renderScore(){
 }
 function renderWeak(){
   const items=Object.entries(misses).sort((a,b)=>b[1]-a[1]).slice(0,12);
-  $("weakList").innerHTML=items.length?items.map(([k,n])=>{const [inf,t]=k.split("|");return `<li>${inf} · ${TENSES.find(x=>x.id===t).ja} ×${n}</li>`}).join(""):'<li class="empty" style="background:none;padding:0">まだありません</li>';
+  $("weakList").innerHTML=items.length?items.map(([k,n])=>{const [inf,t]=k.split("|");return `<li>${inf} · ${TBY[t].ja} ×${n}</li>`}).join(""):'<li class="empty" style="background:none;padding:0">まだありません</li>';
 }
 $("form").addEventListener("submit",e=>{e.preventDefault();check(false)});
 $("checkBtn").onclick=()=>check(false);
 $("skipBtn").onclick=()=>settings.answer==="choice"?choose(null):check(true);
 $("resetWeak").onclick=()=>{misses={};store.set("coniuga.misses",misses);renderWeak()};
-["à","è","é","ì","ò","ù"].forEach(ch=>{
+["à","è","é","ì","ò","ù","'"].forEach(ch=>{
   const b=document.createElement("button");b.type="button";b.textContent=ch;b.setAttribute("aria-label",ch+" を入力");
   b.onmousedown=e=>e.preventDefault();
   b.onclick=()=>{const a=$("answer"),s=a.selectionStart??a.value.length,e=a.selectionEnd??s;a.value=a.value.slice(0,s)+ch+a.value.slice(e);a.focus();a.setSelectionRange(s+1,s+1)};
@@ -429,13 +592,14 @@ $("resetWeak").onclick=()=>{misses={};store.set("coniuga.misses",misses);renderW
 const sel=$("verbSel");
 [["規則 -are","are"],["規則 -ere","ere"],["規則 -ire","ire"],["不規則","irr"]].forEach(([lab,g])=>{
   const og=document.createElement("optgroup");og.label=lab;
-  VERBS.filter(v=>v.group===g).forEach(v=>{const o=document.createElement("option");o.value=v.inf;o.textContent=v.inf+"（"+v.ja+"）";og.appendChild(o)});
+  VERBS.filter(v=>v.group===g).sort((a,b)=>a.inf.localeCompare(b.inf)).forEach(v=>{const o=document.createElement("option");o.value=v.inf;o.textContent=v.inf+"（"+v.ja+"）";og.appendChild(o)});
   sel.appendChild(og);
 });
 function renderRef(){
   const v=VERBS.find(x=>x.inf===sel.value);
-  $("refGrid").innerHTML=TENSES.map(t=>`<div class="blk"><p class="sectionTitle">${t.ja} · ${t.it}</p><table class="conj">${rowHtml(v,t.id,-1)}</table></div>`).join("")
-    +(v.note?`<div class="blk note">${v.note}</div>`:"");
+  const head=`<div class="blk refhead"><b>${v.inf}</b>　${v.ja}　<span class="note">助動詞 ${v.c.aux}${v.note?"／"+v.note:""}</span></div>`;
+  $("refGrid").innerHTML=head+MOODS.map(m=>`<p class="moodHead">${m.ja}</p>`+
+    TENSES.filter(t=>t.mood===m.id).map(t=>`<div class="blk"><p class="sectionTitle">${t.ja} · ${t.it}</p><table class="conj">${rowHtml(v,t.id,-1)}</table></div>`).join("")).join("");
 }
 sel.onchange=renderRef;
 function showTab(ref){
