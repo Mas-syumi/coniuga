@@ -327,7 +327,7 @@ const VERBS=[
   {inf:"stare",ja:"いる・〜の状態だ",cls:"are",irr:1,aux:"essere",pp:"stato",ci:"ste",
     pres:["sto","stai","sta","stiamo","state","stanno"],rem:["stetti","stesti","stette","stemmo","steste","stettero"],
     fut:"star",cong:["stia","stia","stia","stiamo","stiate","stiano"],impv:["sta'|stai","stia","stiamo","state","stiano"]},
-  {inf:"dare",ja:"与える",cls:"are",irr:1,ci:"de",
+  {inf:"dare",ja:"与える",cls:"are",irr:1,ci:"de",nfFake:{part:["duto","dito","desto"],ger:["dendo","diendo","dindo"]},
     pres:["do","dai","dà","diamo","date","danno"],rem:["diedi|detti","desti","diede|dette","demmo","deste","diedero|dettero"],
     fut:"dar",cong:["dia","dia","dia","diamo","diate","diano"],impv:["da'|dai","dia","diamo","date","diano"]},
   {inf:"venire",ja:"来る",cls:"ire",irr:1,aux:"essere",pp:"venuto",remS:"venn",
@@ -547,7 +547,9 @@ function next(){
   $("checkBtn").textContent="答え合わせ"; $("skipBtn").hidden=false;
   renderScore();
 }
-// 紛らわしい選択肢: アクセント抜け / 助動詞違い / 規則活用と思い込んだ形 / 同じ時制の別人称 / 同じ人称の別時制
+// 4択の選択肢。見た目の形（1語か、助動詞＋過去分詞か）をそろえたうえで、
+// ① 取り違え（助動詞・アクセント・規則活用だと思い込んだ形） ② 別の活用型の語尾をつけた形
+// ③ 同じ時制の別の人称 ④ 取り違えやすい時制の同じ人称 から順に1つずつ選ぶ
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const NOREG=["essere","avere","fare","dire","dare","stare","porre","tradurre","bere"];
 function regularGuess(v){
@@ -555,19 +557,57 @@ function regularGuess(v){
   const cls=v.inf.endsWith("are")?"are":v.inf.endsWith("ere")?"ere":"ire";
   return conjugate({inf:v.inf,cls,aux:v.aux});
 }
+// 別の活用型で活用させた「ありそうな間違い」（finire → finono, finete, finuto …）
+const SWAP={are:["ere","ire"],ere:["are","ire"],ire:["isc","ere"],isc:["ire","ere"]};
+function classFakes(v){
+  if(v._fakes) return v._fakes;
+  v._fakes=[];
+  if(NOREG.includes(v.inf)||!/(are|ere|ire)$/.test(v.inf)) return v._fakes;
+  const own=v.inf.endsWith("are")?"are":v.inf.endsWith("ere")?"ere":(v.cls==="isc"?"isc":"ire");
+  for(const cls of SWAP[own]) v._fakes.push(conjugate({inf:v.inf,cls,aux:v.aux}));
+  return v._fakes;
+}
+// 取り違えやすい時制
+const CONF={pres:["cong","fut","imp"],imp:["cimp","rem","pres"],rem:["imp","cimp","pres"],fut:["cond","pres"],cond:["fut","cimp"],
+  cong:["pres","cimp"],cimp:["imp","cong","cond"],impv:["pres","cong"],ger:["part"],part:["ger"],
+  pp:["trp","cpa","trr"],trp:["pp","ctr","trr"],trr:["trp","pp"],fa:["cps","pp"],cpa:["pp","ctr"],ctr:["trp","cpa"],cps:["fa","ctr"]};
+// 人称の番号を、別の時制（命令法は tu から始まる5つ）の番号に合わせる
+function personIn(fromT,p,toT){
+  const i6=fromT==="impv"?p+1:(TBY[fromT].mood==="nf"?0:p);
+  if(toT==="impv") return i6>=1?i6-1:-1;
+  if(TBY[toT].mood==="nf") return 0;
+  return TBY[fromT].mood==="nf"?-1:i6;
+}
+const words=s=>s.split(" / ")[0].split(" ").length;
+// 過去分詞・ジェルンディオの偽の形（pon-uto / pon-ito / pon-ando …）
+function nfFakes(v,t){
+  if(v.nfFake) return v.nfFake[t];
+  const base=(v.imp||v.inf.slice(0,-2)).slice(0,-1), stem=v.inf.slice(0,-3), out=[];
+  for(const b of new Set([base,stem])){
+    if(b.length<2) continue;
+    if(t==="part") out.push(b+"ato",b+"uto",b+"ito",b+"esto");
+    else out.push(b+"ando",b+"endo",b+"indo");
+  }
+  return out;
+}
 function buildChoices(){
   const v=q.v,c=v.c,t=TBY[q.t],cell=c[q.t][q.p],right=cell.show;
   const bad=new Set([right,...cell.accept]);
-  const ok=s=>s&&!bad.has(s)&&!s.split(" / ").some(x=>bad.has(x));
+  const ok=s=>s&&words(s)===words(right)&&!bad.has(s)&&!s.split(" / ").some(x=>bad.has(x));
+  const at=(conj,tid,pi)=>conj&&conj[tid]&&pi>=0&&conj[tid][pi]?conj[tid][pi].show:null;
+
   const tricky=[];
   if(plain(right)!==right) tricky.push(plain(right));
   if(t.aux&&!v.auxBoth){const o=c.aux==="avere"?"essere":"avere"; tricky.push(compound(AUXS[o][t.aux][q.p],q.p,o,c.pps).show)}
-  const rg=regularGuess(v); if(rg&&rg[q.t]&&rg[q.t][q.p]) tricky.push(rg[q.t][q.p].show);
+  tricky.push(at(regularGuess(v),q.t,q.p));
   if(q.t==="ger") tricky.push(right.replace(/ando$/,"#").replace(/endo$/,"ando").replace("#","endo"));
+  const fakes=classFakes(v).map(f=>at(f,q.t,q.p));
   const sameTense=c[q.t].map(x=>x.show).filter((s,i)=>i!==q.p);
-  const samePers=TENSES.filter(x=>x.id!==q.t&&c[x.id]&&c[x.id].length===c[q.t].length).map(x=>c[x.id][q.p].show);
-  const any=TENSES.filter(x=>c[x.id]).flatMap(x=>c[x.id].map(y=>y.show));
-  const groups=[shuffle(tricky),shuffle(sameTense),shuffle(samePers),shuffle(any)];
+  const conf=(CONF[q.t]||[]).map(tid=>at(c,tid,personIn(q.t,q.p,tid)));
+  const nf=t.mood==="nf";
+  if(nf) fakes.push(...nfFakes(v,q.t));
+  const anyShape=TENSES.filter(x=>c[x.id]&&(TBY[x.id].mood==="nf")===nf).flatMap(x=>c[x.id].map(y=>y.show));
+  const groups=[shuffle(tricky),shuffle(fakes),shuffle(sameTense),shuffle(conf),shuffle(anyShape)];
   const out=[];
   for(let round=0;out.length<3&&round<8;round++) for(const g of groups){
     const s=g.find(x=>ok(x)&&!out.includes(x)); if(s&&out.length<3) out.push(s);
