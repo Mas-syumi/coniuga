@@ -119,6 +119,28 @@ table.miss .tn{color:var(--muted);font-size:.78rem}
 .segs button.irrTab{color:var(--red)}
 .refbar{display:flex;flex-direction:column;gap:10px}
 .refbar .row{justify-content:space-between}
+.logSum{margin:0;font-size:.95rem;display:flex;flex-wrap:wrap;gap:4px 18px}
+.logSum span{white-space:nowrap}
+.logSum b{font-family:var(--f-display);font-size:1.6rem;font-weight:700;margin:0 2px}
+table.logt td:first-child{width:auto;color:var(--ink);white-space:nowrap}
+table.logt .tn{display:block;font-size:.72rem}
+table.logt td:nth-child(2){color:var(--muted);font-family:var(--f-mono);font-size:.8rem;width:4.5rem;text-align:right}
+table.logt td:last-child{width:45%}
+.pbar{display:flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:.8rem}
+.pbar span{flex:1;height:6px;border-radius:3px;background:var(--red-soft);overflow:hidden}
+.pbar span i{display:block;height:100%;background:var(--accent)}
+.day{margin:14px 0 4px;font-weight:700;font-size:.85rem}
+.day small{font-weight:400;color:var(--muted);margin-left:6px}
+table.log td{padding:5px 6px;border-bottom:1px solid var(--line);font-size:.85rem;vertical-align:top}
+table.log td.tm{color:var(--muted);font-family:var(--f-mono);font-size:.75rem;width:3.2rem}
+table.log .tn{color:var(--muted);font-size:.75rem}
+table.log .ans{font-family:var(--f-mono)}
+table.log .wrongA{color:var(--bad);text-decoration:line-through}
+table.log .rightA{color:var(--ok)}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn.dangerFill{border-color:var(--bad);background:var(--bad);color:var(--on-accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.confirm{display:flex;flex-direction:column;gap:8px;background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:12px 14px;font-size:.88rem}
 .chip.all{border-style:dashed}
 .moodHead{grid-column:1/-1;margin:8px 0 -4px;font-family:var(--f-display);font-size:1.15rem;font-weight:700}
 .refhead{grid-column:1/-1;font-size:1rem}
@@ -143,6 +165,7 @@ td.none{color:var(--muted);font-size:.85rem}
     <div class="tabs" role="tablist">
       <button id="tab-drill" role="tab" aria-selected="true">練習</button>
       <button id="tab-ref" role="tab" aria-selected="false">活用表</button>
+      <button id="tab-log" role="tab" aria-selected="false">記録</button>
     </div>
   </header>
 
@@ -160,6 +183,7 @@ td.none{color:var(--muted);font-size:.85rem}
       </div>
       <div class="startRow">
         <button class="btn big" id="startBtn" type="button">始める</button>
+        <button class="btn ghost" id="reviewBtn" type="button">間違えた問題を復習</button>
         <span class="sum" id="setSummary"></span>
       </div>
       <div class="weak">
@@ -213,6 +237,40 @@ td.none{color:var(--muted);font-size:.85rem}
           <button class="btn ghost" id="setupBtn" type="button">設定に戻る</button>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="view-log" class="stage" hidden>
+    <div class="card">
+      <p class="sectionTitle">これまでの記録</p>
+      <p class="logSum" id="logSum"></p>
+      <div class="actions"><button class="btn" id="reviewBtn2" type="button">間違えた問題を復習</button></div>
+      <div id="logTenseBox">
+        <p class="sectionTitle">時制ごとの正解率</p>
+        <table class="conj logt" id="logTense"></table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <p class="sectionTitle" style="margin:0">回答の記録</p>
+        <div class="row" id="logFilter"></div>
+      </div>
+      <div id="logList"></div>
+    </div>
+    <div class="card">
+      <p class="sectionTitle">記録の保存</p>
+      <p class="note" style="margin:0">記録はこの端末のこのブラウザの中だけにあります。消えたときや端末を替えるときのために、ファイルに書き出しておけます。</p>
+      <div class="actions">
+        <button class="btn ghost" id="exportBtn" type="button">ファイルに書き出す</button>
+        <button class="btn ghost" id="importBtn" type="button">ファイルから読み込む</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <button class="btn ghost danger" id="clearBtn" type="button">記録を消す</button>
+      </div>
+      <div class="confirm" id="clearConfirm" hidden>
+        <span>すべての回答の記録と、間違えた組み合わせを消します。元に戻せません。</span>
+        <div class="actions"><button class="btn dangerFill" id="clearYes" type="button">消す</button><button class="btn ghost" id="clearNo" type="button">やめる</button></div>
+      </div>
+      <p class="note" id="ioMsg" hidden></p>
     </div>
   </section>
 
@@ -622,11 +680,12 @@ function choose(b){
   const btns=[...$("choices").querySelectorAll(".choice")];
   btns.forEach(x=>{x.disabled=true;if(x.dataset.v===q.right)x.classList.add("right")});
   const hit=b&&b.dataset.v===q.right;
+  q.given=b?b.dataset.v:"";
   if(b&&!hit) b.classList.add("wrong");
   check(!b, hit);
 }
 document.addEventListener("keydown",e=>{
-  if(settings.answer!=="choice"||$("view-drill").hidden||e.target.tagName==="SELECT") return;
+  if(settings.answer!=="choice"||$("view-drill").hidden||e.target.tagName==="SELECT"||e.target.tagName==="INPUT") return;
   if($("quiz").hidden) return;
   if(!answered&&/^[1-4]$/.test(e.key)){const b=$("choices").children[+e.key-1]; if(b){e.preventDefault();choose(b)}}
   else if(answered&&(e.key==="Enter"||e.key===" ")&&e.target.tagName!=="BUTTON"){e.preventDefault();next()}
@@ -650,6 +709,8 @@ function check(skip,chosenRight){
   }
   answered=true;
   sess.log.push({v:q.v,t:q.t,p:q.p,ok:res==="ok"});
+  const given=chosenRight!==undefined?(q.given||""):(skip?"":$("answer").value.trim());
+  addHistory({d:Date.now(),v:q.v.inf,t:q.t,p:q.p,ok:res==="ok"?1:0,a:given});
   const k=key(q.v,q.t);
   if(res==="ok"){sess.ok++;sess.streak++; if(misses[k]){misses[k]--; if(!misses[k])delete misses[k]}}
   else {sess.streak=0; misses[k]=(misses[k]||0)+1}
@@ -707,7 +768,7 @@ $("startBtn").onclick=()=>startQuiz();
 $("quitBtn").onclick=()=>showResult();
 $("againBtn").onclick=()=>startQuiz();
 $("retryBtn").onclick=()=>startQuiz(sess.missed);
-$("setupBtn").onclick=()=>{renderWeak();showStage("setup")};
+$("setupBtn").onclick=()=>{renderWeak();renderReviewBtns();showStage("setup")};
 function renderWeak(){
   const items=Object.entries(misses).sort((a,b)=>b[1]-a[1]).slice(0,12);
   $("weakList").innerHTML=items.length?items.map(([k,n])=>{const [inf,t]=k.split("|");return `<li>${inf} · ${TBY[t].ja} ×${n}</li>`}).join(""):'<li class="empty" style="background:none;padding:0">まだありません</li>';
@@ -722,6 +783,95 @@ $("resetWeak").onclick=()=>{misses={};store.set("coniuga.misses",misses);renderW
   b.onclick=()=>{const a=$("answer"),s=a.selectionStart??a.value.length,e=a.selectionEnd??s;a.value=a.value.slice(0,s)+ch+a.value.slice(e);a.focus();a.setSelectionRange(s+1,s+1)};
   $("accents").appendChild(b);
 });
+
+// ---- 記録（この端末のこのブラウザの中だけ） ----
+// 1回の回答 = {d: 日時(ms), v: 不定詞, t: 時制, p: 人称の番号, ok: 1/0, a: 選んだ・入力した答え（答えを見たときは空）}
+const HKEY="coniuga.history", HMAX=20000;
+let hist=store.get(HKEY,[]); if(!Array.isArray(hist)) hist=[];
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
+function saveHistory(){ if(hist.length>HMAX) hist=hist.slice(-HMAX); store.set(HKEY,hist); }
+function addHistory(h){ hist.push(h); saveHistory(); }
+const verbOf=inf=>VERBS.find(x=>x.inf===inf);
+// 復習の対象: 最後に答えたときに間違えたままの問題
+function reviewItems(){
+  const last=new Map();
+  for(const h of hist) last.set(h.v+"|"+h.t+"|"+h.p,h);
+  const out=[];
+  for(const h of last.values()){ if(h.ok) continue; const v=verbOf(h.v); if(v&&v.c[h.t]&&v.c[h.t][h.p]) out.push({v,t:h.t,p:h.p}); }
+  return out;
+}
+function renderReviewBtns(){
+  const n=reviewItems().length;
+  for(const id of ["reviewBtn","reviewBtn2"]){ const b=$(id); b.textContent=n?`間違えた問題を復習（${n}問）`:"復習する問題はありません"; b.disabled=!n; }
+}
+function startReview(){
+  let items=shuffle(reviewItems()); if(!items.length) return;
+  if(settings.count!=="inf") items=items.slice(0,+settings.count);
+  showView("drill"); startQuiz(items);
+}
+$("reviewBtn").onclick=startReview; $("reviewBtn2").onclick=startReview;
+
+let logOnlyWrong=true;
+const fmtDay=d=>new Date(d).toLocaleDateString("ja-JP",{year:"numeric",month:"numeric",day:"numeric",weekday:"short"});
+const fmtTime=d=>new Date(d).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
+function renderLog(){
+  const n=hist.length, ok=hist.filter(h=>h.ok).length;
+  $("logSum").innerHTML=n?`<span>回答 <b>${n}</b>問</span><span>正解率 <b>${Math.round(ok/n*100)}</b>%</span><span>復習待ち <b>${reviewItems().length}</b>問</span>`
+    :"まだ記録がありません。練習で答えると、ここに残ります。";
+  const by={}; for(const h of hist){(by[h.t]=by[h.t]||{n:0,ok:0}).n++; if(h.ok) by[h.t].ok++;}
+  const rows=TENSES.filter(t=>by[t.id]).map(t=>{const x=by[t.id],pc=Math.round(x.ok/x.n*100);
+    return `<tr><td>${t.ja} <span class="tn">${t.it}</span></td><td>${x.ok}/${x.n}</td><td><div class="pbar"><span><i style="width:${pc}%"></i></span>${pc}%</div></td></tr>`}).join("");
+  $("logTenseBox").hidden=!rows; $("logTense").innerHTML=rows;
+  const list=(logOnlyWrong?hist.filter(h=>!h.ok):hist).slice(-300).reverse();
+  let html="",day="";
+  for(const h of list){
+    const v=verbOf(h.v), cell=v&&v.c[h.t]&&v.c[h.t][h.p]; if(!cell) continue;
+    const dd=fmtDay(h.d);
+    if(dd!==day){ if(day) html+="</table>"; day=dd; html+=`<p class="day">${dd}</p><table class="log">`; }
+    const ans=h.ok?`<span class="ans rightA">${cell.show}</span>`
+      :`<span class="ans wrongA">${h.a||"（答えを見た）"}</span> → <span class="ans rightA">${cell.show}</span>`;
+    html+=`<tr><td class="tm">${fmtTime(h.d)}</td><td>${h.v} <span class="tn">${TBY[h.t].ja}・${pronOf(h.t,h.p)}</span><br>${ans}</td></tr>`;
+  }
+  if(day) html+="</table>";
+  $("logList").innerHTML=html||`<p class="note">${logOnlyWrong?"間違えた記録はまだありません。":"まだ記録がありません。"}</p>`;
+  renderReviewBtns();
+}
+chipRow($("logFilter"),[{id:"wrong",html:"間違いだけ"},{id:"all",html:"すべて"}],id=>(id==="wrong")===logOnlyWrong,id=>{logOnlyWrong=id==="wrong"});
+$("logFilter").querySelectorAll(".chip").forEach(b=>b.addEventListener("click",renderLog));
+
+function ioMsg(t){ $("ioMsg").textContent=t; $("ioMsg").hidden=!t; }
+$("exportBtn").onclick=()=>{
+  try{
+    const data={app:"coniuga",format:1,exported:new Date().toISOString(),history:hist,misses};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+    const a=document.createElement("a"); const d=new Date();
+    a.href=url; a.download=`coniuga-record-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000);
+    ioMsg(`${hist.length}件の記録を書き出しました。保存先はブラウザの「ダウンロード」を確認してください。`);
+  }catch(e){ ioMsg("書き出せませんでした。"); }
+};
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(!data||data.app!=="coniuga"||!Array.isArray(data.history)) throw new Error("format");
+    const seen=new Set(hist.map(h=>h.d+"|"+h.v+"|"+h.t+"|"+h.p));
+    let added=0;
+    for(const h of data.history){
+      if(!h||typeof h.d!=="number"||!verbOf(h.v)||!TBY[h.t]||typeof h.p!=="number") continue;
+      const k=h.d+"|"+h.v+"|"+h.t+"|"+h.p; if(seen.has(k)) continue; seen.add(k);
+      hist.push({d:h.d,v:h.v,t:h.t,p:h.p,ok:h.ok?1:0,a:String(h.a||"")}); added++;
+    }
+    hist.sort((a,b)=>a.d-b.d); saveHistory();
+    if(data.misses&&typeof data.misses==="object") for(const [k,n] of Object.entries(data.misses)){ if(typeof n==="number"&&n>0) misses[k]=Math.max(misses[k]||0,n); }
+    store.set("coniuga.misses",misses);
+    ioMsg(`${added}件の記録を読み込みました（同じ記録は重ねていません）。`); renderLog(); renderWeak();
+  }catch(err){ ioMsg("読み込めませんでした。Coniuga で書き出したファイルを選んでください。"); }
+};
+$("clearBtn").onclick=()=>{ $("clearConfirm").hidden=false; };
+$("clearNo").onclick=()=>{ $("clearConfirm").hidden=true; };
+$("clearYes").onclick=()=>{ hist=[]; saveHistory(); misses={}; store.set("coniuga.misses",misses); $("clearConfirm").hidden=true; ioMsg("記録を消しました。"); renderLog(); renderWeak(); };
 
 // ---- 活用表 ----
 const sel=$("verbSel");
@@ -753,15 +903,17 @@ function renderRef(){
     TENSES.filter(t=>t.mood===m.id).map(t=>`<div class="blk"><p class="sectionTitle">${t.ja} · ${t.it}</p><table class="conj">${rowHtml(v,t.id,-1)}</table></div>`).join("")).join("");
 }
 sel.onchange=renderRef;
-function showTab(ref){
-  $("tab-drill").setAttribute("aria-selected",!ref);$("tab-ref").setAttribute("aria-selected",ref);
-  $("view-drill").hidden=ref;$("view-ref").hidden=!ref;
-  if(ref){$("view-ref").style.display="flex";renderRef()} else {$("view-ref").style.display="";}
+function showView(id){
+  for(const x of ["drill","ref","log"]){ $("tab-"+x).setAttribute("aria-selected",x===id); $("view-"+x).hidden=x!==id; }
+  if(id==="ref") renderRef();
+  if(id==="log") renderLog();
+  if(id==="drill") renderReviewBtns();
 }
-$("tableBtn").onclick=()=>{fillVerbSel(q.v.group,q.v.inf);$("backBtn").hidden=false;showTab(true);window.scrollTo(0,0)};
-$("backBtn").onclick=()=>{$("backBtn").hidden=true;showTab(false);window.scrollTo(0,0)};
-$("tab-drill").onclick=()=>{$("backBtn").hidden=true;showTab(false)};
-$("tab-ref").onclick=()=>showTab(true);
+$("tableBtn").onclick=()=>{fillVerbSel(q.v.group,q.v.inf);$("backBtn").hidden=false;showView("ref");window.scrollTo(0,0)};
+$("backBtn").onclick=()=>{$("backBtn").hidden=true;showView("drill");window.scrollTo(0,0)};
+$("tab-drill").onclick=()=>{$("backBtn").hidden=true;showView("drill")};
+$("tab-ref").onclick=()=>showView("ref");
+$("tab-log").onclick=()=>{$("backBtn").hidden=true;showView("log")};
 
-renderWeak(); renderSummary(); showStage("setup");
+renderWeak(); renderSummary(); renderReviewBtns(); showStage("setup");
 </script>
