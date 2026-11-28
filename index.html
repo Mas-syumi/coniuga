@@ -87,6 +87,20 @@ table.conj tr.cur td{background:var(--accent-soft)}
 .setbox[open] summary::before{transform:rotate(90deg)}
 .setbox .sum{font-weight:400;font-size:.8rem;color:var(--muted)}
 .setbox[open] > .settings{margin-top:12px}
+.stage{display:flex;flex-direction:column;gap:20px}
+.setTitle{font-weight:700;margin:0 0 12px;font-size:.95rem}
+.startRow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.startRow .sum{color:var(--muted);font-size:.82rem;min-width:0}
+.btn.big{font-size:1.05rem;padding:12px 36px}
+.btn.small{padding:6px 14px;font-size:.82rem}
+.qbar{display:flex;align-items:center;gap:12px}
+.qbar .bar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.qbar .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.resScore{font-family:var(--f-display);font-size:2.4rem;margin:0;font-variant-numeric:tabular-nums}
+.resScore small{font-family:var(--f-body);font-size:.9rem;color:var(--muted);margin-left:8px}
+table.miss td{font-size:.88rem}
+table.miss td:first-child{width:auto;color:var(--ink);font-size:.88rem}
+table.miss .tn{color:var(--muted);font-size:.78rem}
 .chip.all{border-style:dashed}
 .moodHead{grid-column:1/-1;margin:8px 0 -4px;font-family:var(--f-display);font-size:1.15rem;font-weight:700}
 .refhead{grid-column:1/-1;font-size:1rem}
@@ -115,17 +129,37 @@ td.none{color:var(--muted);font-size:.85rem}
   </header>
 
   <section id="view-drill" style="display:flex;flex-direction:column;gap:20px">
-    <details class="setbox" id="setBox">
-    <summary><span>出題の設定</span><span class="sum" id="setSummary"></span></summary>
-    <div class="settings">
-      <div class="settings" id="tenseChips"></div>
-      <div class="row"><span class="label">動詞</span><div class="row" id="groupChips"></div></div>
-      <div class="row"><span class="label">回答</span><div class="row" id="answerChips"></div></div>
-      <div class="row"><span class="label">出題</span><div class="row" id="modeChips"></div></div>
+    <div id="setup" class="stage">
+      <div class="setbox">
+        <p class="setTitle">出題の設定</p>
+        <div class="settings">
+          <div class="settings" id="tenseChips"></div>
+          <div class="row"><span class="label">動詞</span><div class="row" id="groupChips"></div></div>
+          <div class="row"><span class="label">回答</span><div class="row" id="answerChips"></div></div>
+          <div class="row"><span class="label">問題数</span><div class="row" id="countChips"></div></div>
+          <div class="row"><span class="label">出題</span><div class="row" id="modeChips"></div></div>
+        </div>
+      </div>
+      <div class="startRow">
+        <button class="btn big" id="startBtn" type="button">始める</button>
+        <span class="sum" id="setSummary"></span>
+      </div>
+      <div class="weak">
+        <p class="sectionTitle">間違えた組み合わせ</p>
+        <ul id="weakList"></ul>
+        <button class="linkbtn" id="resetWeak" type="button">記録をリセット</button>
+        <div class="note">「e'」「o'」のようにアポストロフィで打つと è・ò として扱います。主語（io, tu…）は付けても付けなくても構いません。</div>
+      </div>
     </div>
-    </details>
 
-    <div class="card" id="card">
+    <div id="quiz" class="stage" hidden>
+      <div class="qbar">
+        <span class="score" id="progress"></span>
+        <div class="bar" id="bar"><i id="barFill"></i></div>
+        <button class="btn ghost small" id="quitBtn" type="button">やめる</button>
+      </div>
+
+      <div class="card" id="card">
       <div class="meta"><span class="tense" id="qTense"></span><span class="score" id="score"></span></div>
       <div>
         <p class="verb" id="qVerb"></p>
@@ -148,12 +182,19 @@ td.none{color:var(--muted);font-size:.85rem}
         <table class="conj" id="rowTable"></table>
       </div>
     </div>
+    </div>
 
-    <div class="weak">
-      <p class="sectionTitle">間違えた組み合わせ</p>
-      <ul id="weakList"></ul>
-      <button class="linkbtn" id="resetWeak" type="button">記録をリセット</button>
-      <div class="note">「e'」「o'」のようにアポストロフィで打つと è・ò として扱います。主語（io, tu…）は付けても付けなくても構いません。</div>
+    <div id="result" class="stage" hidden>
+      <div class="card">
+        <p class="sectionTitle">結果</p>
+        <p class="resScore" id="resScore"></p>
+        <div id="resList"></div>
+        <div class="actions">
+          <button class="btn" id="againBtn" type="button">同じ設定でもう一度</button>
+          <button class="btn ghost" id="retryBtn" type="button">間違えた問題だけ解き直す</button>
+          <button class="btn ghost" id="setupBtn" type="button">設定に戻る</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -272,7 +313,7 @@ const VERBS=[
     pres:["vengo","vieni","viene","veniamo","venite","vengono"],fut:"verr",cong:["venga","venga","venga","veniamo","veniate","vengano"]},
   {inf:"uscire",ja:"出る",cls:"ire",irr:1,aux:"essere",
     pres:["esco","esci","esce","usciamo","uscite","escono"],cong:["esca","esca","esca","usciamo","usciate","escano"]},
-  {inf:"salire",ja:"登る・乗る",cls:"ire",irr:1,aux:"essere",
+  {inf:"salire",ja:"登る・乗る",cls:"ire",irr:1,aux:"essere",auxBoth:1,
     pres:["salgo","sali","sale","saliamo","salite","salgono"],cong:["salga","salga","salga","saliamo","saliate","salgano"],
     note:"「〜を登る」のように目的語をとるときは avere"},
   {inf:"morire",ja:"死ぬ",cls:"ire",irr:1,aux:"essere",pp:"morto",
@@ -312,7 +353,7 @@ const VERBS=[
     pres:["piaccio","piaci","piace","piacciamo","piacete","piacciono"],cong:["piaccia","piaccia","piaccia","piacciamo","piacciate","piacciano"]},
   {inf:"nascere",ja:"生まれる",cls:"ere",irr:1,aux:"essere",pp:"nato",remS:"nacqu"},
   {inf:"cadere",ja:"落ちる・転ぶ",cls:"ere",irr:1,aux:"essere",remS:"cadd",fut:"cadr"},
-  {inf:"vivere",ja:"生きる・暮らす",cls:"ere",irr:1,pp:"vissuto",remS:"viss",fut:"vivr",note:"目的語をとらないときは essere も使う（sono vissuto）"},
+  {inf:"vivere",ja:"生きる・暮らす",cls:"ere",irr:1,auxBoth:1,pp:"vissuto",remS:"viss",fut:"vivr",note:"目的語をとらないときは essere も使う（sono vissuto）"},
   {inf:"conoscere",ja:"知っている（人・場所）",cls:"ere",irr:1,pp:"conosciuto",remS:"conobb"},
   {inf:"prendere",ja:"取る",cls:"ere",irr:1,pp:"preso",remS:"pres"},
   {inf:"mettere",ja:"置く・入れる",cls:"ere",irr:1,pp:"messo",remS:"mis"},
@@ -323,7 +364,7 @@ const VERBS=[
   {inf:"rispondere",ja:"答える",cls:"ere",irr:1,pp:"risposto",remS:"rispos"},
   {inf:"decidere",ja:"決める",cls:"ere",irr:1,pp:"deciso",remS:"decis"},
   {inf:"ridere",ja:"笑う",cls:"ere",irr:1,pp:"riso",remS:"ris"},
-  {inf:"correre",ja:"走る",cls:"ere",irr:1,pp:"corso",remS:"cors",note:"行き先を言うときは essere も使う（sono corso a casa）"},
+  {inf:"correre",ja:"走る",cls:"ere",irr:1,auxBoth:1,pp:"corso",remS:"cors",note:"行き先を言うときは essere も使う（sono corso a casa）"},
   {inf:"perdere",ja:"失う・負ける",cls:"ere",irr:1,pp:"perso|perduto",remS:"pers"},
   {inf:"scendere",ja:"降りる",cls:"ere",irr:1,aux:"essere",pp:"sceso",remS:"sces"},
   {inf:"accendere",ja:"点ける",cls:"ere",irr:1,pp:"acceso",remS:"acces"},
@@ -377,11 +418,11 @@ VERBS.forEach(v=>{v.c=conjugate(v); v.group=v.irr?"irr":(v.cls==="isc"?"ire":v.c
 // ---- 保存（このブラウザだけ） ----
 const store={get(k,d){try{const s=localStorage.getItem(k);return s?JSON.parse(s):d}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const settings=Object.assign({tenses:["pres","pp"],groups:["are","ere","ire","irr"],weakFirst:true,answer:"choice"},store.get("coniuga.settings",{}));
+const settings=Object.assign({tenses:["pres","pp"],groups:["are","ere","ire","irr"],weakFirst:true,answer:"choice",count:"10"},store.get("coniuga.settings",{}));
 settings.tenses=settings.tenses.filter(t=>TBY[t]); if(!settings.tenses.length) settings.tenses=["pres"];
 let misses=store.get("coniuga.misses",{});
 for(const k of Object.keys(misses)){const [inf,t]=k.split("|"); if(!TBY[t]||!VERBS.some(v=>v.inf===inf)) delete misses[k]}
-let score={ok:0,total:0,streak:0};
+let sess=null;
 const $=id=>document.getElementById(id);
 const saveSettings=()=>store.set("coniuga.settings",settings);
 
@@ -391,7 +432,7 @@ function chipRow(el,items,isOn,toggle){
   items.forEach(it=>{
     const b=document.createElement("button");b.type="button";b.className="chip";
     b.innerHTML=it.html;b.setAttribute("aria-pressed",isOn(it.id));
-    b.onclick=()=>{toggle(it.id);b.setAttribute("aria-pressed",isOn(it.id));saveSettings();next()};
+    b.onclick=()=>{toggle(it.id);el.querySelectorAll(".chip").forEach((x,j)=>x.setAttribute("aria-pressed",isOn(items[j].id)));saveSettings();renderSummary()};
     el.appendChild(b);
   });
 }
@@ -410,7 +451,7 @@ function renderTenseChips(){
       all.onclick=()=>{
         if(allOn){const rest=settings.tenses.filter(id=>!ts.some(t=>t.id===id)); settings.tenses=rest.length?rest:[ts[0].id];}
         else ts.forEach(t=>{if(!settings.tenses.includes(t.id))settings.tenses.push(t.id)});
-        saveSettings();renderTenseChips();next();
+        saveSettings();renderTenseChips();renderSummary();
       };
       chips.appendChild(all);
     }
@@ -419,7 +460,7 @@ function renderTenseChips(){
       const short=t.ja.replace(m.ja.slice(0,3),"")||t.ja;
       b.innerHTML=`${short} <i>${t.it.replace(/^(congiuntivo|condizionale) /,"")}</i>`;
       b.setAttribute("aria-pressed",settings.tenses.includes(t.id));
-      b.onclick=()=>{toggleIn(settings.tenses,t.id);saveSettings();renderTenseChips();next()};
+      b.onclick=()=>{toggleIn(settings.tenses,t.id);saveSettings();renderTenseChips();renderSummary()};
       chips.appendChild(b);
     }
     row.appendChild(chips);box.appendChild(row);
@@ -430,12 +471,12 @@ function renderSummary(){
   const ts=settings.tenses.map(id=>TBY[id]);
   const names=ts.length<=3?ts.map(t=>t.ja).join("・"):`${ts.length}の時制`;
   const g={are:"-are",ere:"-ere",ire:"-ire",irr:"不規則"};
-  $("setSummary").textContent=`${names} ／ ${settings.groups.map(x=>g[x]).join("・")} ／ ${settings.answer==="choice"?"4択":"入力"}`;
+  const n=settings.count==="inf"?"やめるまで":settings.count+"問";
+  $("setSummary").textContent=`${n} ／ ${names} ／ ${settings.groups.map(x=>g[x]).join("・")} ／ ${settings.answer==="choice"?"4択":"入力"}`;
 }
-try{ if(store.get("coniuga.setOpen",true)) $("setBox").open=true; }catch(e){}
-$("setBox").addEventListener("toggle",()=>store.set("coniuga.setOpen",$("setBox").open));
 chipRow($("groupChips"),[{id:"are",html:"規則 <i>-are</i>"},{id:"ere",html:"規則 <i>-ere</i>"},{id:"ire",html:"規則 <i>-ire</i>"},{id:"irr",html:"不規則"}],id=>settings.groups.includes(id),id=>toggleIn(settings.groups,id));
-chipRow($("answerChips"),[{id:"choice",html:"4択"},{id:"type",html:"入力"}],id=>settings.answer===id,id=>{settings.answer=id;document.querySelectorAll("#answerChips .chip").forEach((b,i)=>b.setAttribute("aria-pressed",["choice","type"][i]===id))});
+chipRow($("answerChips"),[{id:"choice",html:"4択"},{id:"type",html:"入力"}],id=>settings.answer===id,id=>{settings.answer=id});
+chipRow($("countChips"),[{id:"5",html:"5問"},{id:"10",html:"10問"},{id:"20",html:"20問"},{id:"inf",html:"やめるまで"}],id=>settings.count===id,id=>{settings.count=id});
 chipRow($("modeChips"),[{id:"weak",html:"間違えた問題を多めに"}],()=>settings.weakFirst,()=>{settings.weakFirst=!settings.weakFirst});
 
 // ---- 出題 ----
@@ -456,9 +497,18 @@ function pick(){
   }
   last=r.v.inf+r.t+r.p; return r;
 }
+// ---- 画面の切り替え: 設定 → 問題 → 結果 ----
+function showStage(id){
+  for(const x of ["setup","quiz","result"]) $(x).hidden=x!==id;
+  window.scrollTo(0,0);
+}
+function startQuiz(queue){
+  sess={total:queue?queue.length:(settings.count==="inf"?Infinity:+settings.count),n:0,ok:0,streak:0,log:[],queue:queue?shuffle([...queue]):null};
+  showStage("quiz"); next();
+}
 function next(){
-  renderSummary();
-  q=pick(); answered=false;
+  if(sess.n>=sess.total){showResult();return}
+  q=sess.queue?sess.queue.shift():pick(); sess.n++; answered=false;
   const t=TBY[q.t];
   $("qTense").textContent=t.ja+" · "+t.it;
   $("qVerb").innerHTML=q.v.inf+(q.v.irr?'<span class="irr">不規則</span>':"");
@@ -488,7 +538,7 @@ function buildChoices(){
   const ok=s=>s&&!bad.has(s)&&!s.split(" / ").some(x=>bad.has(x));
   const tricky=[];
   if(plain(right)!==right) tricky.push(plain(right));
-  if(t.aux){const o=c.aux==="avere"?"essere":"avere"; tricky.push(compound(AUXS[o][t.aux][q.p],q.p,o,c.pps).show)}
+  if(t.aux&&!v.auxBoth){const o=c.aux==="avere"?"essere":"avere"; tricky.push(compound(AUXS[o][t.aux][q.p],q.p,o,c.pps).show)}
   const rg=regularGuess(v); if(rg&&rg[q.t]&&rg[q.t][q.p]) tricky.push(rg[q.t][q.p].show);
   if(q.t==="ger") tricky.push(right.replace(/ando$/,"#").replace(/endo$/,"ando").replace("#","endo"));
   const sameTense=c[q.t].map(x=>x.show).filter((s,i)=>i!==q.p);
@@ -514,6 +564,7 @@ function choose(b){
 }
 document.addEventListener("keydown",e=>{
   if(settings.answer!=="choice"||$("view-drill").hidden||e.target.tagName==="SELECT") return;
+  if($("quiz").hidden) return;
   if(!answered&&/^[1-4]$/.test(e.key)){const b=$("choices").children[+e.key-1]; if(b){e.preventDefault();choose(b)}}
   else if(answered&&(e.key==="Enter"||e.key===" ")&&e.target.tagName!=="BUTTON"){e.preventDefault();next()}
 });
@@ -534,10 +585,11 @@ function check(skip,chosenRight){
     if(cell.accept.some(a=>cands.includes(a))) res="ok";
     else if(cands[0]&&cell.accept.some(a=>plain(a)===plain(cands[0]))) res="near";
   }
-  answered=true; score.total++;
+  answered=true;
+  sess.log.push({v:q.v,t:q.t,p:q.p,ok:res==="ok"});
   const k=key(q.v,q.t);
-  if(res==="ok"){score.ok++;score.streak++; if(misses[k]){misses[k]--; if(!misses[k])delete misses[k]}}
-  else {score.streak=0; misses[k]=(misses[k]||0)+1}
+  if(res==="ok"){sess.ok++;sess.streak++; if(misses[k]){misses[k]--; if(!misses[k])delete misses[k]}}
+  else {sess.streak=0; misses[k]=(misses[k]||0)+1}
   store.set("coniuga.misses",misses);
   $("answer").className=res==="ok"?"ok":"bad";
   const fb=$("fb"); fb.hidden=false; fb.className="feedback "+res;
@@ -552,7 +604,7 @@ function check(skip,chosenRight){
   $("rowTitle").textContent=q.v.inf+" — "+t.it;
   $("rowTable").innerHTML=rowHtml(q.v,q.t,q.p);
   $("rowRef").hidden=false;
-  $("checkBtn").textContent="次へ"; $("checkBtn").hidden=false; $("skipBtn").hidden=true;
+  $("checkBtn").textContent=sess.n>=sess.total?"結果を見る":"次へ"; $("checkBtn").hidden=false; $("skipBtn").hidden=true;
   if(settings.answer==="choice") $("checkBtn").focus({preventScroll:true});
   renderScore(); renderWeak();
 }
@@ -570,9 +622,29 @@ function rowHtml(v,t,cur){
   return v.c[t].map((c,i)=>`<tr class="${i===cur?"cur":""}"><td>${pronOf(t,i)}</td><td>${mark(c.show,v.inf)}</td></tr>`).join("");
 }
 function renderScore(){
-  const pct=score.total?Math.round(score.ok/score.total*100):0;
-  $("score").textContent=`${score.ok}/${score.total}  ${pct}%  連続 ${score.streak}`;
+  const done=sess.log.length, fin=sess.total!==Infinity;
+  $("progress").textContent=fin?`${sess.n} / ${sess.total}`:`${sess.n}問目`;
+  $("bar").hidden=!fin; $("barFill").style.width=fin?(done/sess.total*100)+"%":"0";
+  $("score").textContent=`正解 ${sess.ok}/${done}　連続 ${sess.streak}`;
 }
+function showResult(){
+  const log=sess.log;
+  if(!log.length){showStage("setup");renderWeak();return}
+  const pct=Math.round(sess.ok/log.length*100);
+  $("resScore").innerHTML=`${sess.ok} / ${log.length}<small>正解率 ${pct}%</small>`;
+  const miss=log.filter(x=>!x.ok);
+  $("resList").innerHTML=miss.length
+    ?'<p class="sectionTitle">間違えた問題</p><table class="conj miss">'+miss.map(x=>`<tr><td>${x.v.inf} <span class="tn">${TBY[x.t].ja}</span></td><td>${pronOf(x.t,x.p)}</td><td>${mark(x.v.c[x.t][x.p].show,x.v.inf)}</td></tr>`).join("")+"</table>"
+    :'<p class="note">全問正解です。</p>';
+  $("retryBtn").hidden=!miss.length;
+  sess.missed=miss.map(x=>({v:x.v,t:x.t,p:x.p}));
+  showStage("result");
+}
+$("startBtn").onclick=()=>startQuiz();
+$("quitBtn").onclick=()=>showResult();
+$("againBtn").onclick=()=>startQuiz();
+$("retryBtn").onclick=()=>startQuiz(sess.missed);
+$("setupBtn").onclick=()=>{renderWeak();showStage("setup")};
 function renderWeak(){
   const items=Object.entries(misses).sort((a,b)=>b[1]-a[1]).slice(0,12);
   $("weakList").innerHTML=items.length?items.map(([k,n])=>{const [inf,t]=k.split("|");return `<li>${inf} · ${TBY[t].ja} ×${n}</li>`}).join(""):'<li class="empty" style="background:none;padding:0">まだありません</li>';
@@ -612,5 +684,5 @@ $("backBtn").onclick=()=>{$("backBtn").hidden=true;showTab(false);window.scrollT
 $("tab-drill").onclick=()=>{$("backBtn").hidden=true;showTab(false)};
 $("tab-ref").onclick=()=>showTab(true);
 
-renderWeak(); next();
+renderWeak(); renderSummary(); showStage("setup");
 </script>
